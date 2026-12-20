@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แผนผังการรับส่งและเข้ารหัสข้อมูล — Wing 46 Check-in System</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", Tahoma, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      line-height: 1.6;
+      padding: 24px 16px;
+    }
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 24px 28px;
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .header p {
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+    .tab-btn.active {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: #475569;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .diagram-wrap {
+      padding: 20px 24px 10px;
+      overflow-x: auto;
+    }
+    svg {
+      width: 100%;
+      min-width: 760px;
+      height: auto;
+      display: block;
+    }
+    .flow-path {
+      transition: opacity 0.25s ease;
+    }
+    .flow-dim {
+      opacity: 0.12;
+    }
+    .flow-active {
+      opacity: 1;
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -24; }
+    }
+    .animated-dash {
+      stroke-dasharray: 6 6;
+      animation: dashMove 1.2s linear infinite;
+    }
+    .info-box {
+      margin: 12px 24px 20px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 14px;
+      color: #334155;
+    }
+    .info-box strong { color: #0f172a; }
+    .info-box code {
+      background: #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      padding: 0 24px 24px;
+    }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #ffffff;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-purple { background: #f3e8ff; color: #6b21a8; }
+    .card p {
+      font-size: 12.5px;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>แผนผังการรับส่งและเข้ารหัสข้อมูล (Data Flow &amp; Encryption)</h1>
+      <p>ระบบเช็กอิน แดชบอร์ด และแผงควบคุมแอดมิน (Standalone) — งานวันเด็กแห่งชาติ กองบิน 46 พิษณุโลก</p>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs" id="tabs">
+        <button class="tab-btn active" data-route="all">ภาพรวมทั้งหมด</button>
+        <button class="tab-btn" data-route="sheet-to-git">1. Sheet ➔ Git</button>
+        <button class="tab-btn" data-route="app-to-sheet">2. เว็บ ➔ Sheet</button>
+        <button class="tab-btn" data-route="to-dashboard">3. Git/Sheet ➔ จอแดชบอร์ด</button>
+        <button class="tab-btn" data-route="admin-panel">4. แผงควบคุมแอดมิน (Standalone)</button>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:#2563eb;"></span> HTTPS / TLS</span>
+        <span class="legend-item"><span class="dot" style="background:#16a34a;"></span> HTTPS + AES-256-GCM</span>
+        <span class="legend-item"><span class="dot" style="background:#d97706;"></span> HTTPS POST</span>
+        <span class="legend-item"><span class="dot" style="background:#9333ea;"></span> HTTPS (GitHub API / Admin)</span>
+      </div>
+    </div>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 390" role="img" aria-label="แผนผังการรับส่งและเข้ารหัสข้อมูลครบทุกส่วน">
+        <defs>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a" />
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+          </marker>
+          <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#9333ea" />
+          </marker>
+        </defs>
+
+        <!-- NODE 1: Google Sheets + GAS -->
+        <g transform="translate(18, 96)">
+          <rect width="156" height="106" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+          <rect x="10" y="10" width="136" height="24" rx="6" fill="#dcfce7" />
+          <text x="78" y="26" text-anchor="middle" font-size="12.5" font-weight="700" fill="#166534">Google Sheets</text>
+          <text x="78" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">ฐานข้อมูลแม่</text>
+          <text x="78" y="73" text-anchor="middle" font-size="12" fill="#64748b">+ Apps Script (GAS)</text>
+          <text x="78" y="92" text-anchor="middle" font-size="11.5" fill="#64748b">script.google.com</text>
+        </g>
+
+        <!-- NODE 2: GitHub Actions -->
+        <g transform="translate(226, 20)">
+          <rect width="160" height="96" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+          <rect x="10" y="10" width="140" height="24" rx="6" fill="#dbeafe" />
+          <text x="80" y="26" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e40af">GitHub Actions</text>
+          <text x="80" y="52" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">รันทุก 5 นาที / Force Sync</text>
+          <text x="80" y="70" text-anchor="middle" font-size="12" fill="#16a34a" font-weight="600">เข้ารหัส AES-256-GCM</text>
+          <text x="80" y="86" text-anchor="middle" font-size="11.5" fill="#64748b">export-encrypt.js</text>
+        </g>
+
+        <!-- NODE 3: GitHub Pages -->
+        <g transform="translate(438, 20)">
+          <rect width="152" height="96" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+          <rect x="10" y="10" width="132" height="24" rx="6" fill="#dcfce7" />
+          <text x="76" y="26" text-anchor="middle" font-size="12.5" font-weight="700" fill="#166534">GitHub Pages</text>
+          <text x="76" y="52" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">ไฟล์ data.json</text>
+          <text x="76" y="70" text-anchor="middle" font-size="12" fill="#16a34a" font-weight="600">🔒 เข้ารหัสแล้ว</text>
+          <text x="76" y="86" text-anchor="middle" font-size="11.5" fill="#64748b">+ หน้าเว็บ HTML</text>
+        </g>
+
+        <!-- NODE 4: Dashboard / Staff Scanner -->
+        <g transform="translate(642, 96)">
+          <rect width="160" height="106" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+          <rect x="10" y="10" width="140" height="24" rx="6" fill="#fef3c7" />
+          <text x="80" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">จอแดชบอร์ด / มือถือ จนท.</text>
+          <text x="80" y="54" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">เบราว์เซอร์หน้างาน</text>
+          <text x="80" y="73" text-anchor="middle" font-size="12" fill="#334155">🔑 ถอดรหัสในเครื่อง</text>
+          <text x="80" y="92" text-anchor="middle" font-size="11.5" fill="#64748b">dashboard / index</text>
+        </g>
+
+        <!-- NODE 5: Standalone Admin Control Panel -->
+        <g transform="translate(270, 266)">
+          <rect width="280" height="104" rx="12" fill="#faf5ff" stroke="#c084fc" stroke-width="1.8" />
+          <rect x="12" y="10" width="256" height="24" rx="6" fill="#f3e8ff" />
+          <text x="140" y="26" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6b21a8">Admin Control Panel (Standalone)</text>
+          <text x="140" y="52" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">รันบนเครื่องแอดมิน (Local HTML)</text>
+          <text x="140" y="71" text-anchor="middle" font-size="11.5" fill="#475569">• Force Sync ➔ GitHub  • Live Monitor (5วิ)</text>
+          <text x="140" y="89" text-anchor="middle" font-size="11.5" fill="#475569">• โหลดฐานข้อมูลค้นหา  • System Logs</text>
+        </g>
+
+        <!-- FLOW 1A: Sheets -> GitHub Actions -->
+        <g class="flow-path" data-group="sheet-to-git">
+          <path d="M 174 118 C 198 118, 198 68, 222 68" fill="none" stroke="#2563eb" stroke-width="2.4" class="animated-dash" marker-end="url(#arrow-blue)" />
+          <rect x="164" y="46" width="54" height="20" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="1" />
+          <text x="191" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563eb">HTTPS</text>
+        </g>
+
+        <!-- FLOW 1B: GitHub Actions -> GitHub Pages -->
+        <g class="flow-path" data-group="sheet-to-git">
+          <path d="M 386 68 L 434 68" fill="none" stroke="#16a34a" stroke-width="2.6" class="animated-dash" marker-end="url(#arrow-green)" />
+          <rect x="387" y="76" width="46" height="20" rx="5" fill="#ffffff" stroke="#16a34a" stroke-width="1" />
+          <text x="410" y="90" text-anchor="middle" font-size="11.5" font-weight="700" fill="#16a34a">AES</text>
+        </g>
+
+        <!-- FLOW 3A: GitHub Pages -> Dashboard/Staff -->
+        <g class="flow-path" data-group="to-dashboard">
+          <path d="M 590 68 C 614 68, 614 118, 638 118" fill="none" stroke="#16a34a" stroke-width="2.6" class="animated-dash" marker-end="url(#arrow-green)" />
+          <rect x="578" y="34" width="96" height="22" rx="6" fill="#ffffff" stroke="#16a34a" stroke-width="1" />
+          <text x="626" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#16a34a">🔒 HTTPS + AES</text>
+        </g>
+
+        <!-- FLOW 2: Dashboard/Staff -> Sheets (POST) -->
+        <g class="flow-path" data-group="app-to-sheet">
+          <path d="M 642 152 C 510 152, 305 152, 178 152" fill="none" stroke="#d97706" stroke-width="2.4" class="animated-dash" marker-end="url(#arrow-amber)" />
+          <rect x="298" y="139" width="224" height="24" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1" />
+          <text x="410" y="155" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b45309">ส่งผลสแกน / แจ้งเด็กหลง (HTTPS POST)</text>
+        </g>
+
+        <!-- FLOW 3B: Sheets -> Dashboard (Direct Lost Child GET) -->
+        <g class="flow-path" data-group="to-dashboard">
+          <path d="M 174 182 C 305 210, 510 210, 638 182" fill="none" stroke="#2563eb" stroke-width="2.4" class="animated-dash" marker-end="url(#arrow-blue)" />
+          <rect x="304" y="191" width="212" height="22" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1" />
+          <text x="410" y="206" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">ดึงข้อมูลเด็กพลัดหลงสด (HTTPS GET)</text>
+        </g>
+
+        <!-- FLOW 4A: Admin Control Panel -> GitHub Actions (Force Sync via GitHub API) -->
+        <g class="flow-path" data-group="admin-panel">
+          <path d="M 330 266 C 300 220, 290 165, 290 120" fill="none" stroke="#9333ea" stroke-width="2.4" class="animated-dash" marker-end="url(#arrow-purple)" />
+          <rect x="198" y="220" width="134" height="22" rx="6" fill="#ffffff" stroke="#9333ea" stroke-width="1" />
+          <text x="265" y="235" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7e22ce">Force Sync (HTTPS API)</text>
+        </g>
+
+        <!-- FLOW 4B: Sheets -> Admin Control Panel (Live Monitor 5s) -->
+        <g class="flow-path" data-group="admin-panel">
+          <path d="M 96 202 C 96 318, 170 318, 266 318" fill="none" stroke="#2563eb" stroke-width="2.4" class="animated-dash" marker-end="url(#arrow-blue)" />
+          <rect x="44" y="294" width="166" height="22" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1" />
+          <text x="127" y="309" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">Live Monitor 5วิ (HTTPS)</text>
+        </g>
+
+        <!-- FLOW 4C: GitHub Pages -> Admin Control Panel (Load Encrypted DB for Search) -->
+        <g class="flow-path" data-group="admin-panel">
+          <path d="M 520 116 C 540 215, 595 250, 554 312" fill="none" stroke="#16a34a" stroke-width="2.5" class="animated-dash" marker-end="url(#arrow-green)" />
+          <rect x="526" y="224" width="142" height="22" rx="6" fill="#ffffff" stroke="#16a34a" stroke-width="1" />
+          <text x="597" y="239" text-anchor="middle" font-size="11.5" font-weight="700" fill="#16a34a">🔒 โหลดค้นหา (HTTPS+AES)</text>
+        </g>
+      </svg>
+    </div>
+
+    <div id="info-box" class="info-box">
+      <strong>ภาพรวม:</strong> ทุกเส้นทางส่งข้อมูลผ่าน <strong>HTTPS (TLS)</strong> 100% ทั้งระบบหน้างานและแผงควบคุมแอดมิน (Standalone) โดยไฟล์รายชื่อหลัก (<code>data.json</code>) เข้ารหัสซ้ำด้วย <strong>AES-256-GCM</strong> และถอดรหัสเฉพาะในเครื่องผู้ใช้งานเท่านั้น
+    </div>
+
+    <div class="summary-grid">
+      <div class="card">
+        <span class="badge badge-blue">1. Sheet ➔ Git</span>
+        <div class="card-title">Google Sheets ➔ GitHub</div>
+        <p>ดึงข้อมูลผ่าน <strong>HTTPS</strong> เท่านั้น จากนั้น GitHub Actions เข้ารหัส <strong>AES-256-GCM</strong> (PBKDF2 100,000 รอบ) ก่อนอัปขึ้น GitHub Pages</p>
+      </div>
+      <div class="card">
+        <span class="badge badge-amber">2. เว็บแอป ➔ Sheet</span>
+        <div class="card-title">เครื่อง จนท./จอแดชบอร์ด ➔ Sheet</div>
+        <p>ยิงผลสแกนและแจ้งเด็กพลัดหลงตรงไปยัง Google Apps Script ผ่าน <strong>HTTPS POST</strong> (GitHub Actions ไม่ได้ส่งข้อมูลกลับไปที่ Sheet)</p>
+      </div>
+      <div class="card">
+        <span class="badge badge-green">3. Git / Sheet ➔ จอแดชบอร์ด</span>
+        <div class="card-title">GitHub Pages &amp; Sheet ➔ หน้างาน</div>
+        <p>รายชื่อหลักโหลดแบบ <strong>เข้ารหัส 2 ชั้น (HTTPS + AES-256)</strong> ถอดรหัสในเครื่อง ส่วนข้อมูลเด็กพลัดหลงดึงสดผ่าน <strong>HTTPS GET</strong></p>
+      </div>
+      <div class="card">
+        <span class="badge badge-purple">4. แผงควบคุมแอดมิน</span>
+        <div class="card-title">Admin Control Panel (Standalone)</div>
+        <p>สั่ง <strong>Force Sync</strong> ผ่าน GitHub API (HTTPS), ดู <strong>Live Monitor</strong> 5วิ จาก Sheet (HTTPS) และโหลดฐานข้อมูลค้นหาแบบ <strong>HTTPS + AES-256</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const details = {
+      all: '<strong>ภาพรวม:</strong> ทุกเส้นทางส่งข้อมูลผ่าน <strong>HTTPS (TLS)</strong> 100% ทั้งระบบหน้างานและแผงควบคุมแอดมิน (Standalone) โดยไฟล์รายชื่อหลัก (<code>data.json</code>) เข้ารหัสซ้ำด้วย <strong>AES-256-GCM</strong> และถอดรหัสเฉพาะในเครื่องผู้ใช้งานเท่านั้น',
+      'sheet-to-git': '<strong>1. Sheet ➔ Git:</strong> GitHub Actions ดึงข้อมูลจาก Google Apps Script ผ่าน <strong>HTTPS</strong> เท่านั้น (บังคับในโค้ด) จากนั้นเข้ารหัส <strong>AES-256-GCM</strong> เป็น <code>data.json</code> แล้ว Deploy ขึ้น GitHub Pages ผ่าน HTTPS',
+      'app-to-sheet': '<strong>2. เว็บแอป ➔ Sheet:</strong> เครื่องเจ้าหน้าที่/แดชบอร์ดยิงผลสแกนและข้อมูลเด็กพลัดหลงกลับไปที่ Google Apps Script โดยตรงผ่าน <strong>HTTPS POST</strong> (ตัว GitHub Actions ไม่ได้ส่งข้อมูลกลับไปที่ Sheet)',
+      'to-dashboard': '<strong>3. Git / Sheet ➔ จอแดชบอร์ด / มือถือ จนท.:</strong> รายชื่อหลักโหลดจาก GitHub Pages แบบ <strong>เข้ารหัส 2 ชั้น (HTTPS + AES-256-GCM)</strong> และถอดรหัสในเครื่อง ส่วนข้อมูลเด็กพลัดหลงดึงตรงจาก Sheet ผ่าน <strong>HTTPS GET</strong>',
+      'admin-panel': '<strong>4. แผงควบคุมแอดมิน (Standalone):</strong> รันบนเครื่องแอดมินโดยตรง — กด <strong>Force Sync</strong> ยิง GitHub API ผ่าน <strong>HTTPS</strong>, ดู <strong>Live Monitor (5วิ)</strong> ดึงสดจาก Sheet ผ่าน <strong>HTTPS</strong> และโหลดฐานข้อมูลค้นหาแบบ <strong>HTTPS + AES-256-GCM</strong>'
+    };
+
+    const buttons = document.querySelectorAll('.tab-btn');
+    const paths = document.querySelectorAll('.flow-path');
+    const infoBox = document.getElementById('info-box');
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const route = btn.dataset.route;
+        buttons.forEach(b => b.classList.toggle('active', b.dataset.route === route));
+        paths.forEach(p => {
+          const match = route === 'all' || p.dataset.group === route;
+          p.classList.toggle('flow-dim', !match);
+          p.classList.toggle('flow-active', match);
+        });
+        infoBox.innerHTML = details[route];
+      });
+    });
+  </script>
+</body>
+</html>
