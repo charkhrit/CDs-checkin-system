@@ -416,7 +416,7 @@
 
   <!-- ================= AUTH SECTION ================= -->
   <div id="auth-section">
-    <img src="LOGO.png" alt="Logo กองบิน 46" class="auth-logo" onerror="this.style.display='none'">
+    <img src="../LOGO.png" alt="Logo กองบิน 46" class="auth-logo" onerror="this.style.display='none'">
     <h1>✈️ CDs-checkin-system2</h1>
     <p>ระบบสแกนเช็กอินแนวนอน 16:9 กองบิน 46 พิษณุโลก</p>
 
@@ -442,7 +442,7 @@
   <div id="scanner-section">
     <div class="topbar">
       <div class="brand">
-        <img src="LOGO.png" alt="Logo" onerror="this.style.display='none'">
+        <img src="../LOGO.png" alt="Logo" onerror="this.style.display='none'">
         <div>
           <div class="brand-title">CDs-checkin-system2 <span id="station-badge" class="station-pill">จุดสแกนที่ 1</span></div>
           <div class="brand-sub">ระบบเช็กอินงานวันเด็กแห่งชาติ กองบิน 46 พิษณุโลก (PDPA Masked View)</div>
@@ -745,7 +745,7 @@ async function initSystem() {
   statusEl.innerText = "⏳ กำลังดาวน์โหลดข้อมูล...";
 
   try {
-    const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+    const res = await fetch("../data.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("ไม่พบไฟล์ข้อมูล (HTTP " + res.status + ")");
     const payload = await res.json();
     if (!payload || !payload.salt) throw new Error("ไฟล์ไม่อยู่ในรูปแบบเข้ารหัส");
@@ -789,7 +789,7 @@ async function initSystem() {
 async function syncDataBackground() {
   if (!savedPassphrase) return;
   try {
-    const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+    const res = await fetch("../data.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) return;
     const payload = await res.json();
     let rawData = await decryptPayload(payload, savedPassphrase);
