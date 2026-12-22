@@ -514,7 +514,7 @@
         <div id="reader"></div>
 
         <!-- Subtle full-frame corner overlay (no small restrictive box) -->
-        <div class="cam-overlay-frame">
+        <div id="cam-overlay-frame" class="cam-overlay-frame">
           <div class="corner tl"></div>
           <div class="corner tr"></div>
           <div class="corner bl"></div>
@@ -523,8 +523,11 @@
         </div>
 
         <div class="cam-top-bar">
-          <span class="live-pill">● FULL-FRAME AUTO DETECT</span>
-          <button class="btn-switch-cam" onclick="switchCamera()">🔄 สลับกล้อง</button>
+          <span id="cam-live-pill" class="live-pill">● FULL-FRAME AUTO DETECT</span>
+          <div style="display:flex; gap:6px;">
+            <button id="btn-toggle-cam" class="btn-switch-cam" onclick="toggleCamera()">⏸️ พักกล้อง</button>
+            <button id="btn-switch-cam" class="btn-switch-cam" onclick="switchCamera()">🔄 สลับกล้อง</button>
+          </div>
         </div>
 
         <div id="cam-status-msg" class="cam-status-msg">⏳ กำลังเปิดกล้อง...</div>
@@ -890,6 +893,8 @@ function clearLocalCache() {
 }
 
 /* ================= FULL-FRAME QR SCANNER ================= */
+let isCameraPaused = false;
+
 function showCamMsg(msg) {
   const el = document.getElementById("cam-status-msg");
   if (!msg) {
@@ -900,11 +905,56 @@ function showCamMsg(msg) {
   }
 }
 
+function updateCameraUI(paused) {
+  const pill = document.getElementById("cam-live-pill");
+  const btn = document.getElementById("btn-toggle-cam");
+  const overlay = document.getElementById("cam-overlay-frame");
+  if (paused) {
+    pill.innerText = "● พักกล้องอยู่";
+    pill.style.color = "#fcd34d";
+    pill.style.borderColor = "rgba(252, 211, 77, 0.5)";
+    btn.innerText = "▶️ เปิดกล้อง";
+    overlay.style.display = "none";
+    showCamMsg("⏸️ พักกล้องชั่วคราว — กดปุ่ม \"▶️ เปิดกล้อง\" เพื่อสแกนต่อ");
+  } else {
+    pill.innerText = "● FULL-FRAME AUTO DETECT";
+    pill.style.color = "#4ade80";
+    pill.style.borderColor = "rgba(74, 222, 128, 0.45)";
+    btn.innerText = "⏸️ พักกล้อง";
+    overlay.style.display = "block";
+  }
+}
+
+async function toggleCamera() {
+  if (!html5QrCode) return;
+  const btn = document.getElementById("btn-toggle-cam");
+  btn.disabled = true;
+  try {
+    if (!isCameraPaused) {
+      if (html5QrCode.isScanning) {
+        await html5QrCode.stop();
+      }
+      isCameraPaused = true;
+      updateCameraUI(true);
+    } else {
+      isCameraPaused = false;
+      updateCameraUI(false);
+      await startFullFrameScanner();
+    }
+  } catch (err) {
+    console.error("Toggle camera error:", err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function startFullFrameScanner() {
   showCamMsg("⏳ กำลังเปิดกล้อง...");
   if (!html5QrCode) {
     html5QrCode = new Html5Qrcode("reader");
   }
+  isCameraPaused = false;
+  updateCameraUI(false);
 
   // ไม่กำหนด qrbox เพื่อให้ตรวจจับ QR ได้ทั่วทั้งภาพ (Full-Frame Detection)
   const scanConfig = { fps: 12 };
@@ -914,7 +964,11 @@ async function startFullFrameScanner() {
     if (availableCameras && availableCameras.length > 0) {
       // เลือกกล้องหลัง (back / environment) เป็นค่าเริ่มต้นถ้ามี
       const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
-      currentCameraIndex = backIdx >= 0 ? backIdx : 0;
+      if (currentCameraIndex >= availableCameras.length) {
+        currentCameraIndex = backIdx >= 0 ? backIdx : 0;
+      } else if (backIdx >= 0 && currentCameraIndex === 0) {
+        currentCameraIndex = backIdx;
+      }
       await html5QrCode.start(availableCameras[currentCameraIndex].id, scanConfig, onScanSuccess);
       showCamMsg("");
       return;
