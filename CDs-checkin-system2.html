@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CDs-checkin-system2 | ระบบเช็กอินวันเด็กแห่งชาติ กองบิน 46 (16:9)</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy-950: #020617;
+      --navy-900: #0f172a;
+      --navy-800: #1e293b;
+      --blue-900: #1e3a8a;
+      --gold: #f59e0b;
+      --gold-light: #fcd34d;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", Tahoma, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, #020617 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* ================= AUTH SCREEN ================= */
+    #auth-section {
+      width: 100%;
+      max-width: 460px;
+      margin: 20px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+    .auth-logo {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      margin-bottom: 12px;
+      filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.3));
+    }
+    #auth-section h1 {
+      font-size: 1.45rem;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+    #auth-section p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #020617;
+      color: #ffffff;
+      font-size: 1rem;
+      text-align: center;
+      outline: none;
+    }
+    .form-control:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+    .btn-unlock {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-unlock:hover { filter: brightness(1.1); }
+    .btn-unlock:active { transform: scale(0.98); }
+    #auth-status {
+      margin-top: 14px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      min-height: 22px;
+    }
+
+    /* ================= 16:9 LANDSCAPE SCANNER ================= */
+    #scanner-section {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1920px;
+      flex-direction: column;
+      background: #020617;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: linear-gradient(90deg, #0f172a 0%, #172554 100%);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.35);
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+    }
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .station-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: var(--gold-light);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sync-badge {
+      font-size: 0.82rem;
+      color: #93c5fd;
+      background: rgba(30, 58, 138, 0.45);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+    .btn-tool {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-tool:hover { background: #1e293b; border-color: #60a5fa; }
+    .btn-tool.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .btn-tool.danger:hover { background: rgba(239, 68, 68, 0.2); }
+
+    /* Main Split Grid */
+    .main-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 20px;
+      padding: 20px 24px;
+      min-height: 0;
+    }
+
+    /* Left Panel: Camera */
+    .cam-panel {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .live-pill {
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+    .reader-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #020617;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      min-height: 0;
+    }
+    #reader {
+      width: 100%;
+      border: none !important;
+      background: transparent;
+      color: #e2e8f0;
+    }
+    #reader button {
+      padding: 8px 14px;
+      margin: 6px;
+      border-radius: 8px;
+      border: 1px solid #3b82f6;
+      background: #1d4ed8;
+      color: #ffffff;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    #reader select {
+      padding: 8px;
+      margin: 6px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 14px;
+    }
+    #reader a { color: #60a5fa; }
+    .cam-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Right Panel: Scan Result */
+    .result-panel {
+      background: linear-gradient(145deg, #0f172a 0%, #020617 100%);
+      border: 2px solid #1e293b;
+      border-radius: 16px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      transition: all 0.25s ease;
+    }
+    .result-panel.state-success {
+      background: linear-gradient(145deg, rgba(6, 78, 59, 0.92) 0%, #0f172a 100%);
+      border-color: #22c55e;
+      box-shadow: 0 0 35px rgba(34, 197, 94, 0.25);
+    }
+    .result-panel.state-error {
+      background: linear-gradient(145deg, rgba(127, 29, 29, 0.92) 0%, #0f172a 100%);
+      border-color: #ef4444;
+      box-shadow: 0 0 35px rgba(239, 68, 68, 0.28);
+    }
+    .result-panel.state-warning {
+      background: linear-gradient(145deg, rgba(113, 63, 18, 0.92) 0%, #0f172a 100%);
+      border-color: #eab308;
+      box-shadow: 0 0 35px rgba(234, 179, 8, 0.25);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .big-symbol {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 8px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.4rem;
+      font-weight: 900;
+      flex-shrink: 0;
+      color: #64748b;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .state-success .big-symbol {
+      border-color: #4ade80;
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.16);
+      animation: popIn 0.35s ease;
+    }
+    .state-error .big-symbol {
+      border-color: #f87171;
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.16);
+      animation: popIn 0.35s ease;
+    }
+    .state-warning .big-symbol {
+      border-color: #facc15;
+      color: #facc15;
+      background: rgba(234, 179, 8, 0.16);
+      animation: popIn 0.35s ease;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0.4; }
+      70% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .status-heading {
+      font-size: 1.9rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .status-sub {
+      margin-top: 6px;
+      font-size: 1rem;
+      color: #cbd5e1;
+    }
+
+    /* Info Grid */
+    .info-card {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin: 18px 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+    .info-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .info-label {
+      font-size: 1.05rem;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+    .info-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: right;
+    }
+    .info-value.highlight {
+      color: var(--gold-light);
+      font-size: 1.5rem;
+    }
+
+    /* Recent Log Strip */
+    .recent-strip {
+      background: rgba(15, 23, 42, 0.7);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 10px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .recent-title {
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+    #recent-logs {
+      max-height: 70px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      #scanner-section { height: auto; min-height: 100vh; }
+      .main-grid { grid-template-columns: 1fr; }
+      .status-heading { font-size: 1.4rem; }
+      .info-value { font-size: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= AUTH SECTION ================= -->
+  <div id="auth-section">
+    <img src="LOGO.png" alt="Logo กองบิน 46" class="auth-logo" onerror="this.style.display='none'">
+    <h1>✈️ CDs-checkin-system2</h1>
+    <p>ระบบสแกนเช็กอินแนวนอน 16:9 กองบิน 46 พิษณุโลก</p>
+
+    <select id="station-select" class="form-control">
+      <option value="Scanner_1">จุดสแกนที่ 1</option>
+      <option value="Scanner_2">จุดสแกนที่ 2</option>
+      <option value="Scanner_3">จุดสแกนที่ 3</option>
+      <option value="Scanner_4">จุดสแกนที่ 4</option>
+      <option value="Scanner_5">จุดสแกนที่ 5</option>
+      <option value="Scanner_6">จุดสแกนที่ 6</option>
+      <option value="Scanner_7">จุดสแกนที่ 7</option>
+      <option value="Scanner_8">จุดสแกนที่ 8</option>
+      <option value="Scanner_9">จุดสแกนที่ 9</option>
+      <option value="Scanner_10">จุดสแกนที่ 10</option>
+    </select>
+
+    <input type="password" id="passphrase" class="form-control" placeholder="ใส่รหัสผ่านประจำสถานี (Master Passphrase)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn-unlock" onclick="initSystem()">🔓 ปลดล็อกระบบ</button>
+    <div id="auth-status"></div>
+  </div>
+
+  <!-- ================= 16:9 SCANNER SECTION ================= -->
+  <div id="scanner-section">
+    <div class="topbar">
+      <div class="brand">
+        <img src="LOGO.png" alt="Logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-title">CDs-checkin-system2 <span id="station-badge" class="station-pill">จุดสแกนที่ 1</span></div>
+          <div class="brand-sub">ระบบเช็กอินงานวันเด็กแห่งชาติ กองบิน 46 พิษณุโลก (PDPA Masked View)</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span class="sync-badge">🟢 รายชื่อ: <b id="db-count">0</b> | 🕒 <span id="sync-time">-</span></span>
+        <button class="btn-tool" id="sound-toggle-btn" onclick="toggleSound()">🔊 เสียง: เปิด</button>
+        <button class="btn-tool" onclick="manualForceSync()">⚡ รีเฟรชข้อมูล</button>
+        <button class="btn-tool danger" onclick="clearLocalCache()">🗑️ ล้างขยะ</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- LEFT: QR CAMERA -->
+      <div class="cam-panel">
+        <div class="panel-header">
+          <span>📷 พื้นที่กล้องสแกน QR Code</span>
+          <span class="live-pill">● READY</span>
+        </div>
+        <div class="reader-wrap">
+          <div id="reader"></div>
+        </div>
+        <div class="cam-footer">
+          <span>เช็กอินเครื่องนี้แล้ว: <b id="local-count">0</b> รายการ</span>
+          <span>ซิงค์อัตโนมัติทุก 30 วินาที</span>
+        </div>
+      </div>
+
+      <!-- RIGHT: SCAN RESULT -->
+      <div id="result-panel" class="result-panel">
+        <div class="result-header">
+          <div id="big-symbol" class="big-symbol">O</div>
+          <div>
+            <div id="status-heading" class="status-heading">พร้อมสแกนคิวอาร์โค้ด</div>
+            <div id="status-sub" class="status-sub">กรุณานำ QR Code ผู้ลงทะเบียนมาส่องที่กล้องฝั่งซ้าย</div>
+          </div>
+        </div>
+
+        <div id="info-card" class="info-card">
+          <div class="info-row">
+            <span class="info-label">👤 ชื่อ - นามสกุล</span>
+            <span class="info-value">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">🌏 สัญชาติ</span>
+            <span class="info-value">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">🚗 รถที่ใช้เดินทางมา</span>
+            <span class="info-value">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">🔢 ทะเบียนรถ</span>
+            <span class="info-value">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">👥 จำนวนผู้เข้าร่วม</span>
+            <span class="info-value">-</span>
+          </div>
+        </div>
+
+        <div class="recent-strip">
+          <div class="recent-title">ประวัติการสแกนล่าสุด:</div>
+          <div id="recent-logs">ยังไม่มีรายการสแกน</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyJcwco5WJheq2zR7Y9FUIl0HvnG3mz6Cv7UcUmB6v07z3tHlr6wfEjbMT-qiHR7nrw8A/exec";
+
+let localDatabaseMap = new Map();
+let isProcessing = false;
+let scannerInstance = null;
+let currentStation = "Scanner_1";
+let scannedSet = new Set(JSON.parse(localStorage.getItem("scannedSet") || "[]"));
+let savedPassphrase = "";
+let autoSyncInterval = null;
+let soundEnabled = true;
+let audioCtx = null;
+let resetTimer = null;
+
+/* ================= AUDIO & SPEECH ENGINE ================= */
+function ensureAudioContext() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) audioCtx = new AudioContextClass();
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById("sound-toggle-btn").innerText = soundEnabled ? "🔊 เสียง: เปิด" : "🔇 เสียง: ปิด";
+}
+
+function speakThai(text) {
+  if (!soundEnabled || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "th-TH";
+    utter.rate = 1.0;
+    utter.pitch = 1.05;
+    window.speechSynthesis.speak(utter);
+  } catch (e) {
+    console.warn("Speech error:", e);
+  }
+}
+
+// เสียงติ๊งต่อง (Ding-Dong) + เสียงปรบมือ (Applause) + พูดยินดีต้อนรับ
+function playSuccessSound() {
+  if (!soundEnabled) return;
+  ensureAudioContext();
+  if (!audioCtx) {
+    speakThai("ยินดีต้อนรับครับ");
+    return;
+  }
+
+  const now = audioCtx.currentTime;
+
+  // 1. ติ๊ง-ต่อง (Two-tone chime: E5 -> C5)
+  const tones = [
+    { freq: 659.25, start: now, dur: 0.28 },
+    { freq: 523.25, start: now + 0.22, dur: 0.45 }
+  ];
+  tones.forEach(t => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(t.freq, t.start);
+    gain.gain.setValueAtTime(0.001, t.start);
+    gain.gain.exponentialRampToValueAtTime(0.35, t.start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, t.start + t.dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t.start);
+    osc.stop(t.start + t.dur);
+  });
+
+  // 2. เสียงปรบมือ (Synthesized filtered noise bursts)
+  const clapStart = now + 0.45;
+  for (let i = 0; i < 14; i++) {
+    const t = clapStart + i * 0.08 + Math.random() * 0.03;
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.09);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let j = 0; j < bufferSize; j++) {
+      data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.28));
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 950 + Math.random() * 500;
+    filter.Q.value = 1.2;
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.18, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start(t);
+  }
+
+  // 3. เสียงพูดยินดีต้อนรับ
+  setTimeout(() => speakThai("ยินดีต้อนรับครับ"), 650);
+}
+
+// เสียงแอ๊ดๆ (Double buzzer) + เสียงพูดไม่พบข้อมูล
+function playErrorSound() {
+  if (!soundEnabled) return;
+  ensureAudioContext();
+  if (!audioCtx) {
+    speakThai("ไม่พบข้อมูล กรุณาติดต่อเต็นท์ลงทะเบียน");
+    return;
+  }
+
+  const now = audioCtx.currentTime;
+  [0, 0.28].forEach(offset => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(175, now + offset);
+    gain.gain.setValueAtTime(0.001, now + offset);
+    gain.gain.linearRampToValueAtTime(0.28, now + offset + 0.02);
+    gain.gain.linearRampToValueAtTime(0.001, now + offset + 0.22);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now + offset);
+    osc.stop(now + offset + 0.23);
+  });
+
+  setTimeout(() => speakThai("ไม่พบข้อมูล กรุณาติดต่อเต็นท์ลงทะเบียน"), 550);
+}
+
+function playWarningSound() {
+  if (!soundEnabled) return;
+  ensureAudioContext();
+  if (audioCtx) {
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(440, now);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.36);
+  }
+  setTimeout(() => speakThai("คิวอาร์โค้ดนี้เช็กอินแล้ว กรุณาติดต่อเจ้าหน้าที่"), 380);
+}
+
+/* ================= PDPA MASKING FUNCTIONS ================= */
+function maskSurname(surname) {
+  if (!surname) return "";
+  const s = String(surname).trim();
+  if (!s) return "";
+  if (s.length <= 2) return s.charAt(0) + "***";
+  return s.slice(0, 2) + "***";
+}
+
+// ปิดบังหมวดอักษรทะเบียนรถ เช่น "1กข 4646 พิษณุโลก" -> "xxx 4646 พิษณุโลก" หรือ "กข 4646" -> "xx 4646"
+function maskCarPlate(plate) {
+  if (!plate) return "-";
+  const s = String(plate).trim();
+  if (!s || s === "-") return "-";
+  // แทนที่หมวดอักษร (รวมตัวเลขนำหน้าหมวดอักษร เช่น 1กข) ก่อนกลุ่มตัวเลขหลัก
+  const masked = s.replace(/^([0-9]?[ก-ฮA-Za-z]{1,3})(\s*-?\s*)(\d{1,4})/, (_, prefix, sep, num) => {
+    return "x".repeat(prefix.length) + sep + num;
+  });
+  if (masked !== s) return masked;
+  // กรณีรูปแบบอื่น ปิดบังตัวอักษรไทย/อังกฤษ 2-3 ตัวแรก
+  return s.replace(/[ก-ฮA-Za-z]+/, m => "x".repeat(m.length));
+}
+
+function getField(record, candidates, fallback = "-") {
+  const keys = Object.keys(record);
+  for (const c of candidates) {
+    const foundKey = keys.find(k => k.trim().toLowerCase() === c.toLowerCase());
+    if (foundKey && String(record[foundKey] || "").trim() !== "") {
+      return String(record[foundKey]).trim();
+    }
+  }
+  return fallback;
+}
+
+/* ================= CRYPTO & DECRYPTION ================= */
+function hexToBytes(hex) { return new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16))); }
+
+async function deriveKey(passphrase, saltHex) {
+  const enc = new TextEncoder();
+  const salt = hexToBytes(saltHex);
+  const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+  return await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+}
+
+async function decryptPayload(payload, passphrase) {
+  const key = await deriveKey(passphrase, payload.salt);
+  const cipherBytes = hexToBytes(payload.ciphertext);
+  const tagBytes = hexToBytes(payload.authTag);
+  const cipherWithTag = new Uint8Array(cipherBytes.length + tagBytes.length);
+  cipherWithTag.set(cipherBytes);
+  cipherWithTag.set(tagBytes, cipherBytes.length);
+  const decryptedBuffer = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: hexToBytes(payload.iv), tagLength: 128 },
+    key,
+    cipherWithTag
+  );
+  return JSON.parse(new TextDecoder().decode(decryptedBuffer));
+}
+
+/* ================= SYSTEM INIT & SYNC ================= */
+async function initSystem() {
+  ensureAudioContext();
+  const passphrase = document.getElementById("passphrase").value.trim();
+  const stationSelect = document.getElementById("station-select");
+  currentStation = stationSelect.value;
+  const stationLabel = stationSelect.options[stationSelect.selectedIndex].text;
+  const statusEl = document.getElementById("auth-status");
+
+  if (!passphrase) { statusEl.innerText = "⚠️ กรุณาพิมพ์รหัสผ่าน"; return; }
+
+  statusEl.innerText = "⏳ กำลังดาวน์โหลดข้อมูล...";
+
+  try {
+    const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("ไม่พบไฟล์ข้อมูล (HTTP " + res.status + ")");
+    const payload = await res.json();
+    if (!payload || !payload.salt) throw new Error("ไฟล์ไม่อยู่ในรูปแบบเข้ารหัส");
+
+    statusEl.innerText = "🔐 กำลังถอดรหัสข้อมูล...";
+    let rawData = await decryptPayload(payload, passphrase);
+
+    if (rawData && !Array.isArray(rawData)) {
+      if (rawData.error) throw new Error("GAS ปฏิเสธคำขอ: " + rawData.error);
+      rawData = rawData.data || rawData.rows || rawData.records;
+    }
+    if (!Array.isArray(rawData)) throw new Error("ข้อมูลไม่ใช่รายการ (array)");
+
+    localDatabaseMap.clear();
+    rawData.forEach(item => {
+      const keys = Object.keys(item);
+      const uidKey = keys.find(k => ["ID", "UID"].includes(k.trim().toUpperCase())) || keys[0];
+      localDatabaseMap.set(String(item[uidKey]).trim(), item);
+    });
+
+    savedPassphrase = passphrase;
+    document.getElementById("station-badge").innerText = stationLabel;
+    document.getElementById("db-count").innerText = localDatabaseMap.size.toLocaleString("th-TH");
+    document.getElementById("local-count").innerText = scannedSet.size.toLocaleString("th-TH");
+    document.getElementById("sync-time").innerText = new Date().toLocaleTimeString("th-TH");
+
+    document.getElementById("auth-section").style.display = "none";
+    document.getElementById("scanner-section").style.display = "flex";
+
+    startScanner();
+
+    if (!autoSyncInterval) {
+      autoSyncInterval = setInterval(syncDataBackground, 30000);
+    }
+  } catch (err) {
+    statusEl.innerHTML = `<span style="color:#f87171">❌ ${err.message}</span>`;
+    document.getElementById("passphrase").value = "";
+  }
+}
+
+async function syncDataBackground() {
+  if (!savedPassphrase) return;
+  try {
+    const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const payload = await res.json();
+    let rawData = await decryptPayload(payload, savedPassphrase);
+    if (rawData && !Array.isArray(rawData)) rawData = rawData.data || rawData.rows || rawData.records;
+    if (!Array.isArray(rawData)) return;
+
+    const newMap = new Map();
+    rawData.forEach(item => {
+      const keys = Object.keys(item);
+      const uidKey = keys.find(k => ["ID", "UID"].includes(k.trim().toUpperCase())) || keys[0];
+      newMap.set(String(item[uidKey]).trim(), item);
+    });
+
+    localDatabaseMap = newMap;
+    document.getElementById("db-count").innerText = localDatabaseMap.size.toLocaleString("th-TH");
+    document.getElementById("sync-time").innerText = new Date().toLocaleTimeString("th-TH");
+  } catch (err) {
+    console.error("[Sync Error]:", err);
+  }
+}
+
+async function manualForceSync() {
+  document.getElementById("sync-time").innerText = "กำลังรีเฟรช...";
+  await syncDataBackground();
+  if (autoSyncInterval) {
+    clearInterval(autoSyncInterval);
+    autoSyncInterval = setInterval(syncDataBackground, 30000);
+  }
+}
+
+function clearLocalCache() {
+  if (confirm("⚠️ ต้องการล้างประวัติและข้อมูลขยะในเครื่องนี้ใช่หรือไม่?")) {
+    document.getElementById("recent-logs").innerHTML = "ล้างประวัติแล้ว";
+    localDatabaseMap.clear();
+    scannedSet.clear();
+    localStorage.removeItem("scannedSet");
+    document.getElementById("local-count").innerText = "0";
+    manualForceSync();
+  }
+}
+
+/* ================= QR SCANNER ================= */
+function startScanner() {
+  scannerInstance = new Html5QrcodeScanner("reader", {
+    fps: 10,
+    qrbox: { width: 250, height: 250 },
+    aspectRatio: 1.0,
+    rememberLastUsedCamera: true
+  });
+  scannerInstance.render(onScanSuccess);
+}
+
+function resetResultPanel() {
+  const panel = document.getElementById("result-panel");
+  panel.className = "result-panel";
+  document.getElementById("big-symbol").innerText = "O";
+  document.getElementById("status-heading").innerText = "พร้อมสแกนคิวอาร์โค้ด";
+  document.getElementById("status-sub").innerText = "กรุณานำ QR Code ผู้ลงทะเบียนมาส่องที่กล้องฝั่งซ้าย";
+  document.getElementById("info-card").innerHTML = `
+    <div class="info-row"><span class="info-label">👤 ชื่อ - นามสกุล</span><span class="info-value">-</span></div>
+    <div class="info-row"><span class="info-label">🌏 สัญชาติ</span><span class="info-value">-</span></div>
+    <div class="info-row"><span class="info-label">🚗 รถที่ใช้เดินทางมา</span><span class="info-value">-</span></div>
+    <div class="info-row"><span class="info-label">🔢 ทะเบียนรถ</span><span class="info-value">-</span></div>
+    <div class="info-row"><span class="info-label">👥 จำนวนผู้เข้าร่วม</span><span class="info-value">-</span></div>
+  `;
+}
+
+function onScanSuccess(decodedText) {
+  if (isProcessing) return;
+  isProcessing = true;
+  if (resetTimer) clearTimeout(resetTimer);
+
+  const uid = String(decodedText).trim();
+  const panel = document.getElementById("result-panel");
+  const symbolEl = document.getElementById("big-symbol");
+  const headingEl = document.getElementById("status-heading");
+  const subEl = document.getElementById("status-sub");
+  const infoCard = document.getElementById("info-card");
+
+  if (localDatabaseMap.has(uid)) {
+    const record = localDatabaseMap.get(uid);
+    const firstName = getField(record, ["ชื่อ", "firstName", "name"], "-");
+    const lastName = getField(record, ["นามสกุล", "lastName", "surname"], "");
+    const maskedFullName = `${firstName} ${maskSurname(lastName)}`.trim();
+
+    const nationality = getField(record, ["สัญชาติ", "nationality", "เชื้อชาติ"], "ไทย");
+    const vehicleType = getField(record, ["ประเภทรถ", "รถที่ใช้เดินทางมา", "vehicle"], "-");
+    const vehicleOther = getField(record, ["ประเภทรถ อื่น ๆ", "ประเภทรถอื่นๆ"], "");
+    const vehicleDisplay = vehicleOther && vehicleOther !== "-" ? `${vehicleType} (${vehicleOther})` : vehicleType;
+
+    const rawPlate = getField(record, ["ทะเบียนรถ", "carPlate", "plate"], "-");
+    const maskedPlate = maskCarPlate(rawPlate);
+    const countPeople = getField(record, ["จำนวนคน", "people", "count"], "1");
+
+    const isLocalScanned = scannedSet.has(uid);
+    const isServerScanned = record["_isScanned"] === true || String(record["_isScanned"] || "").trim().toLowerCase() === "true";
+
+    if (isLocalScanned || isServerScanned) {
+      panel.className = "result-panel state-warning";
+      symbolEl.innerText = "!";
+      headingEl.innerText = "สแกนซ้ำ (เช็กอินแล้ว)";
+      subEl.innerText = "คิวอาร์โค้ดนี้เคยเช็กอินไปแล้ว กรุณาติดต่อเจ้าหน้าที่";
+      infoCard.innerHTML = `
+        <div class="info-row"><span class="info-label">👤 ชื่อ - นามสกุล</span><span class="info-value highlight">${maskedFullName}</span></div>
+        <div class="info-row"><span class="info-label">🌏 สัญชาติ</span><span class="info-value">${nationality}</span></div>
+        <div class="info-row"><span class="info-label">🚗 รถที่ใช้เดินทางมา</span><span class="info-value">${vehicleDisplay}</span></div>
+        <div class="info-row"><span class="info-label">🔢 ทะเบียนรถ</span><span class="info-value">${maskedPlate}</span></div>
+      `;
+      playWarningSound();
+      addLog(`⚠️ ${uid} - สแกนซ้ำ (${maskedFullName})`);
+      sendLogAsync(uid, "DUPLICATE");
+    } else {
+      scannedSet.add(uid);
+      localStorage.setItem("scannedSet", JSON.stringify(Array.from(scannedSet)));
+      document.getElementById("local-count").innerText = scannedSet.size.toLocaleString("th-TH");
+
+      panel.className = "result-panel state-success";
+      symbolEl.innerText = "O";
+      headingEl.innerText = "ยินดีต้อนรับ!";
+      subEl.innerText = "พบข้อมูลผู้ลงทะเบียนในระบบเรียบร้อยแล้ว";
+      infoCard.innerHTML = `
+        <div class="info-row"><span class="info-label">👤 ชื่อ - นามสกุล</span><span class="info-value highlight">${maskedFullName}</span></div>
+        <div class="info-row"><span class="info-label">🌏 สัญชาติ</span><span class="info-value">${nationality}</span></div>
+        <div class="info-row"><span class="info-label">🚗 รถที่ใช้เดินทางมา</span><span class="info-value">${vehicleDisplay}</span></div>
+        <div class="info-row"><span class="info-label">🔢 ทะเบียนรถ</span><span class="info-value">${maskedPlate}</span></div>
+        <div class="info-row"><span class="info-label">👥 จำนวนผู้เข้าร่วม</span><span class="info-value">${countPeople} ท่าน</span></div>
+      `;
+      playSuccessSound();
+      addLog(`✅ ${uid} - ${maskedFullName} (${maskedPlate})`);
+      sendLogAsync(uid, "SUCCESS");
+    }
+  } else {
+    panel.className = "result-panel state-error";
+    symbolEl.innerText = "O";
+    headingEl.innerText = "ไม่พบข้อมูลในระบบ";
+    subEl.innerText = "กรุณาติดต่อเต็นท์ลงทะเบียน";
+    infoCard.innerHTML = `
+      <div class="info-row"><span class="info-label">🛑 สถานะ</span><span class="info-value" style="color:#fca5a5;">ไม่พบรายชื่อผู้ลงทะเบียน</span></div>
+      <div class="info-row"><span class="info-label">📌 คำแนะนำ</span><span class="info-value highlight">กรุณาติดต่อเต็นท์ลงทะเบียน</span></div>
+      <div class="info-row"><span class="info-label">🔎 รหัสที่สแกน</span><span class="info-value" style="font-family:monospace;">${uid}</span></div>
+    `;
+    playErrorSound();
+    addLog(`❌ ${uid} - ไม่พบข้อมูล`);
+    sendLogAsync(uid, "NOT_FOUND");
+  }
+
+  resetTimer = setTimeout(() => {
+    isProcessing = false;
+    resetResultPanel();
+  }, 5000);
+}
+
+function addLog(text) {
+  const container = document.getElementById("recent-logs");
+  if (container.innerText === "ยังไม่มีรายการสแกน" || container.innerText === "ล้างประวัติแล้ว") {
+    container.innerHTML = "";
+  }
+  const timeStr = new Date().toLocaleTimeString("th-TH");
+  const div = document.createElement("div");
+  div.innerText = `[${timeStr}] ${text}`;
+  container.prepend(div);
+  while (container.children.length > 50) {
+    container.removeChild(container.lastChild);
+  }
+}
+
+function sendLogAsync(uid, status) {
+  if (!GAS_WEBAPP_URL || !GAS_WEBAPP_URL.includes("script.google.com")) return;
+  fetch(GAS_WEBAPP_URL, {
+    method: "POST",
+    mode: "no-cors",
+    redirect: "follow",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ uid: uid, stationId: currentStation, status: status })
+  }).catch(err => console.error("Error sending log:", err));
+}
+
+// รองรับกด Enter เพื่อปลดล็อก
+document.getElementById("passphrase").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") initSystem();
+});
+</script>
+</body>
+</html>
