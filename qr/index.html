@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>CDs-checkin-system2 | ระบบเช็กอินวันเด็กแห่งชาติ กองบิน 46 (16:9)</title>
+  <title>ระบบ CHECK-IN เข้างาน | วันเด็กแห่งชาติ กองบิน 46</title>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -46,21 +46,22 @@
       backdrop-filter: blur(12px);
     }
     .auth-logo {
-      width: 78px;
-      height: 78px;
+      width: 80px;
+      height: 80px;
       object-fit: contain;
       margin-bottom: 12px;
       filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.3));
     }
     #auth-section h1 {
-      font-size: 1.45rem;
+      font-size: 1.5rem;
       color: var(--gold-light);
       margin-bottom: 4px;
     }
     #auth-section p {
-      font-size: 0.92rem;
-      color: var(--muted);
+      font-size: 0.98rem;
+      color: #cbd5e1;
       margin-bottom: 22px;
+      font-weight: 600;
     }
     .form-control {
       width: 100%;
@@ -126,33 +127,37 @@
       gap: 12px;
     }
     .brand img {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       object-fit: contain;
     }
     .brand-title {
-      font-size: 1.15rem;
+      font-size: 1.2rem;
       font-weight: 800;
       color: #ffffff;
-      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     .brand-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
+      font-size: 0.85rem;
+      color: var(--gold-light);
+      font-weight: 600;
     }
     .station-pill {
-      padding: 4px 12px;
+      padding: 3px 12px;
       border-radius: 999px;
       background: rgba(245, 158, 11, 0.18);
       border: 1px solid rgba(245, 158, 11, 0.5);
       color: var(--gold-light);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
     }
     .topbar-controls {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .sync-badge {
@@ -183,88 +188,130 @@
       display: grid;
       grid-template-columns: 5fr 7fr;
       gap: 20px;
-      padding: 20px 24px;
+      padding: 18px 24px;
       min-height: 0;
     }
 
-    /* Left Panel: Camera */
+    /* Left Panel: Full-Frame Camera */
     .cam-panel {
-      background: #0f172a;
-      border: 1px solid #1e293b;
-      border-radius: 16px;
-      padding: 16px;
+      position: relative;
+      background: #020617;
+      border: 2px solid rgba(59, 130, 246, 0.5);
+      border-radius: 18px;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      min-height: 0;
-    }
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-    .live-pill {
-      font-size: 0.75rem;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.2);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.4);
-    }
-    .reader-wrap {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #020617;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid #1e293b;
-      min-height: 0;
+      min-height: 360px;
     }
     #reader {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      border: none !important;
-      background: transparent;
-      color: #e2e8f0;
+      height: 100%;
+      background: #020617;
     }
-    #reader button {
-      padding: 8px 14px;
-      margin: 6px;
+    #reader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+    }
+    /* Full-frame visual overlay */
+    .cam-overlay-frame {
+      position: absolute;
+      inset: 14px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .corner {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-color: #34d399;
+      border-style: solid;
+    }
+    .corner.tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
+    .corner.tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
+    .corner.bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
+    .corner.br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
+
+    @keyframes scanSweep {
+      0%, 100% { top: 5%; opacity: 0.85; }
+      50% { top: 93%; opacity: 0.85; }
+    }
+    .scan-sweep {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #34d399, transparent);
+      box-shadow: 0 0 12px #34d399;
+      animation: scanSweep 2.6s ease-in-out infinite;
+    }
+
+    .cam-top-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(2, 6, 23, 0.78) 0%, transparent 100%);
+    }
+    .live-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(2, 6, 23, 0.7);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      backdrop-filter: blur(6px);
+    }
+    .btn-switch-cam {
+      padding: 5px 10px;
       border-radius: 8px;
-      border: 1px solid #3b82f6;
-      background: #1d4ed8;
-      color: #ffffff;
-      cursor: pointer;
-      font-size: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(2, 6, 23, 0.72);
+      color: #f8fafc;
+      font-size: 0.78rem;
       font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
     }
-    #reader select {
-      padding: 8px;
-      margin: 6px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #ffffff;
-      font-size: 14px;
+    .btn-switch-cam:hover { border-color: #60a5fa; background: rgba(30, 58, 138, 0.8); }
+
+    .cam-status-msg {
+      position: relative;
+      z-index: 10;
+      margin: auto;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      text-align: center;
+      display: none;
     }
-    #reader a { color: #60a5fa; }
-    .cam-footer {
-      margin-top: 12px;
+
+    .cam-bottom-bar {
+      position: relative;
+      z-index: 10;
+      margin-top: auto;
       display: flex;
       justify-content: space-between;
-      font-size: 0.85rem;
-      color: var(--muted);
+      align-items: center;
+      padding: 10px 14px;
+      background: linear-gradient(0deg, rgba(2, 6, 23, 0.85) 0%, transparent 100%);
+      font-size: 0.82rem;
+      color: #e2e8f0;
     }
 
     /* Right Panel: Scan Result */
     .result-panel {
       background: linear-gradient(145deg, #0f172a 0%, #020617 100%);
       border: 2px solid #1e293b;
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 24px 28px;
       display: flex;
       flex-direction: column;
@@ -407,6 +454,7 @@
     @media (max-width: 900px) {
       #scanner-section { height: auto; min-height: 100vh; }
       .main-grid { grid-template-columns: 1fr; }
+      .cam-panel { min-height: 320px; }
       .status-heading { font-size: 1.4rem; }
       .info-value { font-size: 1.1rem; }
     }
@@ -417,8 +465,8 @@
   <!-- ================= AUTH SECTION ================= -->
   <div id="auth-section">
     <img src="../LOGO.png" alt="Logo กองบิน 46" class="auth-logo" onerror="this.style.display='none'">
-    <h1>✈️ CDs-checkin-system2</h1>
-    <p>ระบบสแกนเช็กอินแนวนอน 16:9 กองบิน 46 พิษณุโลก</p>
+    <h1>✈️ ระบบ CHECK-IN เข้างาน</h1>
+    <p>วันเด็กแห่งชาติ กองบิน 46</p>
 
     <select id="station-select" class="form-control">
       <option value="Scanner_1">จุดสแกนที่ 1</option>
@@ -444,8 +492,11 @@
       <div class="brand">
         <img src="../LOGO.png" alt="Logo" onerror="this.style.display='none'">
         <div>
-          <div class="brand-title">CDs-checkin-system2 <span id="station-badge" class="station-pill">จุดสแกนที่ 1</span></div>
-          <div class="brand-sub">ระบบเช็กอินงานวันเด็กแห่งชาติ กองบิน 46 พิษณุโลก (PDPA Masked View)</div>
+          <div class="brand-title">
+            <span>ระบบ CHECK-IN เข้างาน</span>
+            <span id="station-badge" class="station-pill">จุดสแกนที่ 1</span>
+          </div>
+          <div class="brand-sub">วันเด็กแห่งชาติ กองบิน 46</div>
         </div>
       </div>
 
@@ -458,18 +509,29 @@
     </div>
 
     <div class="main-grid">
-      <!-- LEFT: QR CAMERA -->
+      <!-- LEFT: FULL-FRAME QR CAMERA -->
       <div class="cam-panel">
-        <div class="panel-header">
-          <span>📷 พื้นที่กล้องสแกน QR Code</span>
-          <span class="live-pill">● READY</span>
+        <div id="reader"></div>
+
+        <!-- Subtle full-frame corner overlay (no small restrictive box) -->
+        <div class="cam-overlay-frame">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div class="scan-sweep"></div>
         </div>
-        <div class="reader-wrap">
-          <div id="reader"></div>
+
+        <div class="cam-top-bar">
+          <span class="live-pill">● FULL-FRAME AUTO DETECT</span>
+          <button class="btn-switch-cam" onclick="switchCamera()">🔄 สลับกล้อง</button>
         </div>
-        <div class="cam-footer">
-          <span>เช็กอินเครื่องนี้แล้ว: <b id="local-count">0</b> รายการ</span>
-          <span>ซิงค์อัตโนมัติทุก 30 วินาที</span>
+
+        <div id="cam-status-msg" class="cam-status-msg">⏳ กำลังเปิดกล้อง...</div>
+
+        <div class="cam-bottom-bar">
+          <span>สแกน QR ได้ทั่วทั้งจอ</span>
+          <span>เช็กอินเครื่องนี้: <b id="local-count">0</b> รายการ</span>
         </div>
       </div>
 
@@ -479,7 +541,7 @@
           <div id="big-symbol" class="big-symbol">O</div>
           <div>
             <div id="status-heading" class="status-heading">พร้อมสแกนคิวอาร์โค้ด</div>
-            <div id="status-sub" class="status-sub">กรุณานำ QR Code ผู้ลงทะเบียนมาส่องที่กล้องฝั่งซ้าย</div>
+            <div id="status-sub" class="status-sub">นำ QR Code ผู้ลงทะเบียนส่องที่กล้องฝั่งซ้ายได้ทันที</div>
           </div>
         </div>
 
@@ -519,7 +581,9 @@ const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyJcwco5WJheq2zR
 
 let localDatabaseMap = new Map();
 let isProcessing = false;
-let scannerInstance = null;
+let html5QrCode = null;
+let availableCameras = [];
+let currentCameraIndex = 0;
 let currentStation = "Scanner_1";
 let scannedSet = new Set(JSON.parse(localStorage.getItem("scannedSet") || "[]"));
 let savedPassphrase = "";
@@ -569,7 +633,6 @@ function playSuccessSound() {
 
   const now = audioCtx.currentTime;
 
-  // 1. ติ๊ง-ต่อง (Two-tone chime: E5 -> C5)
   const tones = [
     { freq: 659.25, start: now, dur: 0.28 },
     { freq: 523.25, start: now + 0.22, dur: 0.45 }
@@ -588,7 +651,6 @@ function playSuccessSound() {
     osc.stop(t.start + t.dur);
   });
 
-  // 2. เสียงปรบมือ (Synthesized filtered noise bursts)
   const clapStart = now + 0.45;
   for (let i = 0; i < 14; i++) {
     const t = clapStart + i * 0.08 + Math.random() * 0.03;
@@ -616,7 +678,6 @@ function playSuccessSound() {
     noise.start(t);
   }
 
-  // 3. เสียงพูดยินดีต้อนรับ
   setTimeout(() => speakThai("ยินดีต้อนรับครับ"), 650);
 }
 
@@ -675,17 +736,14 @@ function maskSurname(surname) {
   return s.slice(0, 2) + "***";
 }
 
-// ปิดบังหมวดอักษรทะเบียนรถ เช่น "1กข 4646 พิษณุโลก" -> "xxx 4646 พิษณุโลก" หรือ "กข 4646" -> "xx 4646"
 function maskCarPlate(plate) {
   if (!plate) return "-";
   const s = String(plate).trim();
   if (!s || s === "-") return "-";
-  // แทนที่หมวดอักษร (รวมตัวเลขนำหน้าหมวดอักษร เช่น 1กข) ก่อนกลุ่มตัวเลขหลัก
   const masked = s.replace(/^([0-9]?[ก-ฮA-Za-z]{1,3})(\s*-?\s*)(\d{1,4})/, (_, prefix, sep, num) => {
     return "x".repeat(prefix.length) + sep + num;
   });
   if (masked !== s) return masked;
-  // กรณีรูปแบบอื่น ปิดบังตัวอักษรไทย/อังกฤษ 2-3 ตัวแรก
   return s.replace(/[ก-ฮA-Za-z]+/, m => "x".repeat(m.length));
 }
 
@@ -775,7 +833,7 @@ async function initSystem() {
     document.getElementById("auth-section").style.display = "none";
     document.getElementById("scanner-section").style.display = "flex";
 
-    startScanner();
+    await startFullFrameScanner();
 
     if (!autoSyncInterval) {
       autoSyncInterval = setInterval(syncDataBackground, 30000);
@@ -831,15 +889,71 @@ function clearLocalCache() {
   }
 }
 
-/* ================= QR SCANNER ================= */
-function startScanner() {
-  scannerInstance = new Html5QrcodeScanner("reader", {
-    fps: 10,
-    qrbox: { width: 250, height: 250 },
-    aspectRatio: 1.0,
-    rememberLastUsedCamera: true
-  });
-  scannerInstance.render(onScanSuccess);
+/* ================= FULL-FRAME QR SCANNER ================= */
+function showCamMsg(msg) {
+  const el = document.getElementById("cam-status-msg");
+  if (!msg) {
+    el.style.display = "none";
+  } else {
+    el.innerText = msg;
+    el.style.display = "block";
+  }
+}
+
+async function startFullFrameScanner() {
+  showCamMsg("⏳ กำลังเปิดกล้อง...");
+  if (!html5QrCode) {
+    html5QrCode = new Html5Qrcode("reader");
+  }
+
+  // ไม่กำหนด qrbox เพื่อให้ตรวจจับ QR ได้ทั่วทั้งภาพ (Full-Frame Detection)
+  const scanConfig = { fps: 12 };
+
+  try {
+    availableCameras = await Html5Qrcode.getCameras();
+    if (availableCameras && availableCameras.length > 0) {
+      // เลือกกล้องหลัง (back / environment) เป็นค่าเริ่มต้นถ้ามี
+      const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
+      currentCameraIndex = backIdx >= 0 ? backIdx : 0;
+      await html5QrCode.start(availableCameras[currentCameraIndex].id, scanConfig, onScanSuccess);
+      showCamMsg("");
+      return;
+    }
+  } catch (e) {
+    console.warn("getCameras fallback:", e);
+  }
+
+  // Fallback ใช้ facingMode: environment
+  try {
+    await html5QrCode.start({ facingMode: "environment" }, scanConfig, onScanSuccess);
+    showCamMsg("");
+  } catch (err) {
+    showCamMsg("❌ เปิดกล้องไม่สำเร็จ: กรุณาอนุญาตสิทธิ์กล้องในเบราว์เซอร์");
+    console.error("Camera start error:", err);
+  }
+}
+
+async function switchCamera() {
+  if (!html5QrCode) return;
+  try {
+    if (!availableCameras || availableCameras.length < 2) {
+      availableCameras = await Html5Qrcode.getCameras();
+    }
+    if (!availableCameras || availableCameras.length < 2) {
+      alert("พบกล้องเพียง 1 ตัวบนเครื่องนี้");
+      return;
+    }
+    showCamMsg("🔄 กำลังสลับกล้อง...");
+    if (html5QrCode.isScanning) {
+      await html5QrCode.stop();
+    }
+    currentCameraIndex = (currentCameraIndex + 1) % availableCameras.length;
+    await html5QrCode.start(availableCameras[currentCameraIndex].id, { fps: 12 }, onScanSuccess);
+    showCamMsg("");
+  } catch (err) {
+    showCamMsg("❌ สลับกล้องไม่สำเร็จ");
+    console.error("Switch camera error:", err);
+  }
 }
 
 function resetResultPanel() {
@@ -847,7 +961,7 @@ function resetResultPanel() {
   panel.className = "result-panel";
   document.getElementById("big-symbol").innerText = "O";
   document.getElementById("status-heading").innerText = "พร้อมสแกนคิวอาร์โค้ด";
-  document.getElementById("status-sub").innerText = "กรุณานำ QR Code ผู้ลงทะเบียนมาส่องที่กล้องฝั่งซ้าย";
+  document.getElementById("status-sub").innerText = "นำ QR Code ผู้ลงทะเบียนส่องที่กล้องฝั่งซ้ายได้ทันที";
   document.getElementById("info-card").innerHTML = `
     <div class="info-row"><span class="info-label">👤 ชื่อ - นามสกุล</span><span class="info-value">-</span></div>
     <div class="info-row"><span class="info-label">🌏 สัญชาติ</span><span class="info-value">-</span></div>
@@ -967,7 +1081,6 @@ function sendLogAsync(uid, status) {
   }).catch(err => console.error("Error sending log:", err));
 }
 
-// รองรับกด Enter เพื่อปลดล็อก
 document.getElementById("passphrase").addEventListener("keydown", (e) => {
   if (e.key === "Enter") initSystem();
 });
