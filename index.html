@@ -6,95 +6,513 @@
   <title>ระบบเช็กอินวันเด็กแห่งชาติ บน.46</title>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
-    :root { --primary: #0284c7; --bg: #f8fafc; --surface: #ffffff; --text: #1e293b; }
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
-    .card { background: var(--surface); padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); width: 100%; max-width: 500px; text-align: center; box-sizing: border-box; }
-    h2 { margin-top: 0; color: var(--primary); font-size: 1.5rem; }
-    input[type="password"], select { width: 100%; padding: 14px; margin-bottom: 16px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 18px; text-align: center; box-sizing: border-box; }
-    button.btn-primary { background: var(--primary); color: white; border: none; padding: 14px 24px; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; width: 100%; box-sizing: border-box; }
-    button.btn-primary:active { background: #0369a1; transform: scale(0.98); }
-    #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-bottom: 16px; background: #f1f5f9; }
-    #reader button { padding: 10px 18px; margin: 6px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 15px; }
-    #reader select { padding: 10px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #cbd5e1; width: 90%; font-size: 15px; }
-    
-    #result-box { margin-top: 16px; padding: 20px; border-radius: 10px; display: none; text-align: left; font-size: 1.2rem; line-height: 1.7; transition: all 0.3s ease; }
-    .success { background: #dcfce7; color: #166534; border: 2px solid #22c55e; }
-    .error { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
-    .warning { background: #fef08a; color: #854d0e; border: 2px solid #eab308; }
-    
-    .status-indicator { display: flex; align-items: center; font-weight: bold; font-size: 1.3rem; margin-bottom: 8px; }
-    .dot { height: 16px; width: 16px; border-radius: 50%; display: inline-block; margin-right: 10px; box-shadow: 0 0 8px rgba(0,0,0,0.2); }
-    
-    .dot-green { background-color: #22c55e; animation: pulse-green 1.5s infinite; }
-    .dot-red { background-color: #ef4444; animation: pulse-red 1.5s infinite; }
-    .dot-yellow { background-color: #eab308; animation: pulse-yellow 1.5s infinite; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy-950: #020617;
+      --navy-900: #0f172a;
+      --navy-800: #1e293b;
+      --gold: #f59e0b;
+      --gold-light: #fcd34d;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
 
-    @keyframes pulse-green { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); } 70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
-    @keyframes pulse-red { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
-    @keyframes pulse-yellow { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7); } 70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(234, 179, 8, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); } }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", Tahoma, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, #020617 70%);
+      color: var(--text);
+    }
 
-    .log-entry { font-family: monospace; font-size: 14px; margin: 6px 0; border-bottom: 1px dashed #e2e8f0; padding-bottom: 6px; }
+    /* ================= AUTH SCREEN ================= */
+    #auth-wrap {
+      height: 100dvh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    #auth-section {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 18px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+    .auth-logo {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      margin-bottom: 10px;
+    }
+    #auth-section h2 {
+      color: var(--gold-light);
+      font-size: 1.35rem;
+      margin-bottom: 4px;
+    }
+    #auth-section p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      background: #020617;
+      color: #ffffff;
+      font-size: 16px;
+      text-align: center;
+      outline: none;
+    }
+    .form-control:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+    button.btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: white;
+      border: none;
+      padding: 13px 20px;
+      border-radius: 10px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    button.btn-primary:active { transform: scale(0.98); }
+    #auth-status {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      min-height: 20px;
+    }
 
-    /* ปุ่มเสริมควบคุมหน้างาน */
-    .btn-group { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; }
-    .btn-sync-now { background: #0284c7; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: bold; }
-    .btn-clear-cache { background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: bold; }
+    /* ================= NO-SCROLL MOBILE SCANNER ================= */
+    #scanner-section {
+      display: none;
+      height: 100dvh;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      flex-direction: column;
+      background: #020617;
+      overflow: hidden;
+    }
+
+    /* 1. Compact Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 12px;
+      background: linear-gradient(90deg, #0f172a 0%, #172554 100%);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.35);
+      flex-shrink: 0;
+    }
+    .station-label {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--gold-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .btn-mini {
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-mini.direct-on {
+      border-color: #f59e0b;
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.18);
+    }
+    .btn-mini.danger {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    /* 2. Camera Section (~42% viewport height) */
+    .cam-section {
+      position: relative;
+      height: 42%;
+      min-height: 200px;
+      background: #020617;
+      border-bottom: 2px solid #1e293b;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    #reader {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #020617;
+    }
+    #reader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+    }
+    .cam-overlay {
+      position: absolute;
+      inset: 10px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .corner {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-color: #34d399;
+      border-style: solid;
+    }
+    .corner.tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 6px; }
+    .corner.tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 6px; }
+    .corner.bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 6px; }
+    .corner.br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 6px; }
+
+    @keyframes scanLine {
+      0%, 100% { top: 8%; }
+      50% { top: 90%; }
+    }
+    .scan-line {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #34d399, transparent);
+      box-shadow: 0 0 8px #34d399;
+      animation: scanLine 2.2s ease-in-out infinite;
+    }
+
+    .cam-hud-top {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: linear-gradient(180deg, rgba(2, 6, 23, 0.72) 0%, transparent 100%);
+    }
+    .cam-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(2, 6, 23, 0.75);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+    }
+    .cam-msg {
+      position: relative;
+      z-index: 10;
+      margin: auto;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(2, 6, 23, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 13px;
+      color: #e2e8f0;
+      text-align: center;
+      display: none;
+    }
+    .cam-hud-bottom {
+      position: relative;
+      z-index: 10;
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: linear-gradient(0deg, rgba(2, 6, 23, 0.82) 0%, transparent 100%);
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    /* 3. Fixed Result Panel (fills remaining ~52% height — NO SCROLL!) */
+    .result-section {
+      flex: 1;
+      min-height: 0;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #0f172a;
+      border-top: 3px solid #1e293b;
+      transition: background 0.2s ease, border-color 0.2s ease;
+      overflow: hidden;
+    }
+    .result-section.state-success {
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.95) 0%, #0f172a 100%);
+      border-top-color: #22c55e;
+    }
+    .result-section.state-warning {
+      background: linear-gradient(180deg, rgba(113, 63, 18, 0.95) 0%, #0f172a 100%);
+      border-top-color: #eab308;
+    }
+    .result-section.state-error {
+      background: linear-gradient(180deg, rgba(127, 29, 29, 0.95) 0%, #0f172a 100%);
+      border-top-color: #ef4444;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .status-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #64748b;
+      flex-shrink: 0;
+    }
+    .state-success .status-dot { background: #4ade80; box-shadow: 0 0 10px #4ade80; }
+    .state-warning .status-dot { background: #facc15; box-shadow: 0 0 10px #facc15; }
+    .state-error .status-dot { background: #f87171; box-shadow: 0 0 10px #f87171; }
+    .status-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .info-box {
+      flex: 1;
+      min-height: 0;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 0.95rem;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+    .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .info-label { color: #94a3b8; white-space: nowrap; font-size: 0.88rem; }
+    .info-val { font-weight: 700; color: #ffffff; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .info-val.hl { color: var(--gold-light); font-size: 1.05rem; }
+
+    .result-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+    .btn-logs {
+      background: rgba(30, 58, 138, 0.6);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #bfdbfe;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Logs Modal */
+    #logs-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      max-height: 80dvh;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid #1e293b;
+      font-weight: 700;
+    }
+    #recent-logs {
+      padding: 12px 16px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
   </style>
 </head>
 <body>
 
-  <div class="card" id="auth-section">
-    <h2>🔒 กรุณายืนยันตัวตน</h2>
-    <p style="font-size: 15px; color: #64748b;">ระบบสแกนเช็กอินภาคสนาม</p>
-    
-    <select id="station-select">
-      <option value="Scanner_1">ช่องทาง 1 - 1</option>
-      <option value="Scanner_2">ช่องทาง 1 - 2</option>
-      <option value="Scanner_3">ช่องทาง 1 - 3</option>
-      <option value="Scanner_4">ช่องทาง 1 - 4</option>
-      <option value="Scanner_5">ช่องทาง 2 - 1</option>
-      <option value="Scanner_6">ช่องทาง 2 - 2</option>
-      <option value="Scanner_7">ช่องทาง 2 - 3</option>
-      <option value="Scanner_8">ช่องทาง 2 - 4</option>
-      <option value="Scanner_9">AUTO ช่องทาง 1</option>
-      <option value="Scanner_10">AUTO ช่องทาง 2</option>
-    </select>
+  <!-- ================= AUTH SECTION ================= -->
+  <div id="auth-wrap">
+    <div id="auth-section">
+      <img src="LOGO.png" alt="Logo กองบิน 46" class="auth-logo" onerror="this.style.display='none'">
+      <h2>🔒 ระบบเช็กอินภาคสนาม</h2>
+      <p>วันเด็กแห่งชาติ กองบิน 46 พิษณุโลก</p>
 
-    <input type="password" id="passphrase" placeholder="ใส่รหัสผ่านประจำสถานี" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <button class="btn-primary" onclick="initSystem()">ปลดล็อกระบบ</button>
-    <div id="auth-status" style="margin-top: 16px; color: #64748b; font-size: 15px;"></div>
+      <select id="station-select" class="form-control">
+        <option value="Scanner_1">ช่องทาง 1 - 1</option>
+        <option value="Scanner_2">ช่องทาง 1 - 2</option>
+        <option value="Scanner_3">ช่องทาง 1 - 3</option>
+        <option value="Scanner_4">ช่องทาง 1 - 4</option>
+        <option value="Scanner_5">ช่องทาง 2 - 1</option>
+        <option value="Scanner_6">ช่องทาง 2 - 2</option>
+        <option value="Scanner_7">ช่องทาง 2 - 3</option>
+        <option value="Scanner_8">ช่องทาง 2 - 4</option>
+        <option value="Scanner_9">AUTO ช่องทาง 1</option>
+        <option value="Scanner_10">AUTO ช่องทาง 2</option>
+      </select>
+
+      <input type="password" id="passphrase" class="form-control" placeholder="ใส่รหัสผ่านประจำสถานี" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="btn-primary" onclick="initSystem()">🔓 ปลดล็อกระบบ</button>
+      <div id="auth-status"></div>
+    </div>
   </div>
 
-  <div class="card" id="scanner-section" style="display:none;">
-    <h2>📷 สแกนรหัสคิวอาร์</h2>
-    
-    <!-- แถบควบคุม: เวลาซิงค์, ปุ่มรีเฟรช, และปุ่มล้างแคชเครื่อง -->
-    <div class="btn-group">
-      <span style="color: #0284c7; font-weight: bold;">🕒 <span id="sync-time">-</span></span>
-      <div>
-        <button class="btn-sync-now" onclick="manualForceSync()">⚡ รีเฟรช</button>
-        <button class="btn-clear-cache" onclick="clearLocalCache()">🗑️ ล้างขยะ</button>
+  <!-- ================= NO-SCROLL SCANNER SECTION ================= -->
+  <div id="scanner-section">
+    <!-- 1. Compact Topbar -->
+    <div class="topbar">
+      <div class="station-label" id="station-badge">✈️ ช่องทาง 1 - 1</div>
+      <div class="top-actions">
+        <button class="btn-mini direct-on" id="direct-sync-btn" onclick="toggleDirectSync()">📡 ดึงสด: เปิด</button>
+        <button class="btn-mini" onclick="manualForceSync()">⚡ รีเฟรช</button>
+        <button class="btn-mini danger" onclick="clearLocalCache()">🗑️</button>
       </div>
     </div>
 
-    <div id="reader"></div>
-    <div id="result-box"></div>
-    <h3 style="margin-top: 20px; font-size: 16px; text-align: left; border-bottom: 1px solid #eee; padding-bottom: 8px;">ประวัติการสแกนล่าสุด:</h3>
-    <div id="recent-logs" style="text-align: left; max-height: 200px; overflow-y: auto;"></div>
+    <!-- 2. Camera Area (42% height) -->
+    <div class="cam-section">
+      <div id="reader"></div>
+      <div id="cam-overlay" class="cam-overlay">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+        <div class="scan-line"></div>
+      </div>
+
+      <div class="cam-hud-top">
+        <span id="cam-pill" class="cam-pill">● AUTO DETECT</span>
+        <div style="display:flex; gap:5px;">
+          <button class="btn-mini" id="btn-toggle-cam" onclick="toggleCamera()">⏸️ พัก</button>
+          <button class="btn-mini" onclick="switchCamera()">🔄 สลับ</button>
+        </div>
+      </div>
+
+      <div id="cam-msg" class="cam-msg">⏳ กำลังเปิดกล้อง...</div>
+
+      <div class="cam-hud-bottom">
+        <span><span id="sync-dot">⚡</span> รายชื่อ: <b id="db-count">0</b></span>
+        <span>🕒 <span id="sync-time">-</span></span>
+      </div>
+    </div>
+
+    <!-- 3. Fixed Result Area (52% height, always visible without scroll) -->
+    <div id="result-section" class="result-section">
+      <div class="status-row">
+        <span class="status-dot"></span>
+        <span id="status-title" class="status-title">พร้อมสแกนคิวอาร์โค้ด</span>
+      </div>
+
+      <div id="info-box" class="info-box">
+        <div class="info-row"><span class="info-label">👤 ชื่อ-นามสกุล</span><span class="info-val">-</span></div>
+        <div class="info-row"><span class="info-label">🆔 เลขบัตรประชาชน</span><span class="info-val">-</span></div>
+        <div class="info-row"><span class="info-label">📞 เบอร์โทรศัพท์</span><span class="info-val">-</span></div>
+        <div class="info-row"><span class="info-label">🚗 ทะเบียนรถ</span><span class="info-val">-</span></div>
+        <div class="info-row"><span class="info-label">👥 จำนวนคน</span><span class="info-val">-</span></div>
+      </div>
+
+      <div class="result-footer">
+        <span>เช็กอินเครื่องนี้: <b id="local-count">0</b></span>
+        <button class="btn-logs" onclick="openLogsModal()">📋 ดูประวัติ (<span id="log-count">0</span>)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logs Modal -->
+  <div id="logs-modal" onclick="if(event.target===this) closeLogsModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>📋 ประวัติการสแกนล่าสุด</span>
+        <button class="btn-mini" onclick="closeLogsModal()">✕ ปิด</button>
+      </div>
+      <div id="recent-logs">ยังไม่มีรายการสแกน</div>
+    </div>
   </div>
 
 <script>
-// URL ของ Web App คุณ (อัปเดตเรียบร้อย)
 const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyJcwco5WJheq2zR7Y9FUIl0HvnG3mz6Cv7UcUmB6v07z3tHlr6wfEjbMT-qiHR7nrw8A/exec";
 
 let localDatabaseMap = new Map();
 let isProcessing = false;
-let scannerInstance = null;
-let currentStation = "Scanner_Unknown";
+let html5QrCode = null;
+let availableCameras = [];
+let currentCameraIndex = 0;
+let isCameraPaused = false;
+let currentStation = "Scanner_1";
 let scannedSet = new Set(JSON.parse(localStorage.getItem("scannedSet") || "[]"));
 
 let savedPassphrase = "";
-let autoSyncInterval = null;
+let directSheetUrl = ""; // เก็บเฉพาะใน RAM เท่านั้น (Zero Leak)
+let directSyncMode = true; // เปิดโหมดดึงสดจาก Sheet อัตโนมัติเมื่อเข้าระบบ
+let autoSyncTimer = null;
+let resetResultTimer = null;
+let logTotal = 0;
 
 function hexToBytes(hex) { return new Uint8Array(hex.match(/.{1,2}/g).map(b => parseInt(b, 16))); }
 
@@ -113,149 +531,322 @@ async function deriveKey(passphrase, saltHex) {
 
 async function decryptPayload(payload, passphrase) {
   const key = await deriveKey(passphrase, payload.salt);
-  const cipherWithTag = new Uint8Array(hexToBytes(payload.ciphertext).length + hexToBytes(payload.authTag).length);
-  cipherWithTag.set(hexToBytes(payload.ciphertext));
-  cipherWithTag.set(hexToBytes(payload.authTag), hexToBytes(payload.ciphertext).length);
+  const cBytes = hexToBytes(payload.ciphertext);
+  const tBytes = hexToBytes(payload.authTag);
+  const cipherWithTag = new Uint8Array(cBytes.length + tBytes.length);
+  cipherWithTag.set(cBytes);
+  cipherWithTag.set(tBytes, cBytes.length);
   const decryptedBuffer = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(payload.iv), tagLength: 128 }, key, cipherWithTag);
   return JSON.parse(new TextDecoder().decode(decryptedBuffer));
 }
 
+function updateDatabaseMap(rawData) {
+  if (rawData && !Array.isArray(rawData)) {
+    if (rawData.error) throw new Error(rawData.error);
+    rawData = rawData.data || rawData.rows || rawData.records;
+  }
+  if (!Array.isArray(rawData)) return false;
+
+  const newMap = new Map();
+  rawData.forEach(item => {
+    const keys = Object.keys(item);
+    const uidKey = keys.find(k => ["ID", "UID"].includes(k.trim().toUpperCase())) || keys[0];
+    newMap.set(String(item[uidKey]).trim(), item);
+  });
+
+  localDatabaseMap = newMap;
+  document.getElementById("db-count").innerText = localDatabaseMap.size.toLocaleString("th-TH");
+  document.getElementById("sync-time").innerText = new Date().toLocaleTimeString("th-TH");
+  return true;
+}
+
+async function loadDirectConfig(passphrase) {
+  try {
+    const res = await fetch("direct-config.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return false;
+    const payload = await res.json();
+    if (!payload || !payload.salt) return false;
+    const cfg = await decryptPayload(payload, passphrase);
+    if (cfg && cfg.directUrl) {
+      directSheetUrl = cfg.directUrl;
+      return true;
+    }
+  } catch (e) {
+    console.warn("[Direct Config] fallback to data.json:", e);
+  }
+  return false;
+}
+
+function updateDirectModeUI() {
+  const btn = document.getElementById("direct-sync-btn");
+  const dot = document.getElementById("sync-dot");
+  if (directSyncMode && directSheetUrl) {
+    btn.innerText = "📡 ดึงสด: เปิด";
+    btn.classList.add("direct-on");
+    dot.innerText = "⚡";
+  } else {
+    btn.innerText = "📡 ดึงสด: ปิด";
+    btn.classList.remove("direct-on");
+    dot.innerText = "🟢";
+  }
+}
+
+// ใช้ Random Jitter (0–20 วิ) ร่วมกับรอบ 90 วิ เพื่อไม่ให้ 10 จุดยิงดึงข้อมูลพร้อมกันวินาทีเดียว
+function scheduleNextSync() {
+  if (autoSyncTimer) clearTimeout(autoSyncTimer);
+  const baseMs = (directSyncMode && directSheetUrl) ? 90000 : 30000;
+  const jitterMs = (directSyncMode && directSheetUrl) ? Math.floor(Math.random() * 20000) : 0;
+  autoSyncTimer = setTimeout(async () => {
+    await syncDataBackground();
+    scheduleNextSync();
+  }, baseMs + jitterMs);
+}
+
 async function initSystem() {
   const passphrase = document.getElementById("passphrase").value.trim();
-  currentStation = document.getElementById("station-select").value; 
+  const stationSelect = document.getElementById("station-select");
+  currentStation = stationSelect.value;
+  const stationLabel = stationSelect.options[stationSelect.selectedIndex].text;
   const statusEl = document.getElementById("auth-status");
-  
+
   if (!passphrase) { statusEl.innerText = "⚠️ กรุณาพิมพ์รหัสผ่าน"; return; }
-  
-  statusEl.innerText = "⏳ กำลังดาวน์โหลดข้อมูล...";
-  
+
+  statusEl.innerText = "⏳ กำลังตรวจสอบรหัสผ่านและโหลดข้อมูล...";
+
   try {
+    // 1. ยืนยันรหัสผ่านด้วย data.json ก่อนเสมอ (และเป็นฐานข้อมูลสำรองทันที)
     const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error("ไม่พบไฟล์ข้อมูล (HTTP " + res.status + ")");
     const payload = await res.json();
     if (!payload || !payload.salt) throw new Error("ไฟล์ไม่อยู่ในรูปแบบเข้ารหัส");
-    
+
     statusEl.innerText = "🔐 กำลังถอดรหัสข้อมูล...";
-    let rawData = await decryptPayload(payload, passphrase);
+    const rawData = await decryptPayload(payload, passphrase);
+    if (!updateDatabaseMap(rawData)) throw new Error("ข้อมูลไม่ใช่รายการ (array)");
 
-    if (rawData && !Array.isArray(rawData)) {
-      if (rawData.error) throw new Error("GAS ปฏิเสธคำขอ: " + rawData.error);
-      rawData = rawData.data || rawData.rows || rawData.records;
-    }
-    if (!Array.isArray(rawData)) throw new Error("ข้อมูลไม่ใช่รายการ (array)");
-    
-    localDatabaseMap.clear();
-    rawData.forEach(item => {
-      let keys = Object.keys(item);
-      let uidKey = keys.find(k => ['ID', 'UID'].includes(k.trim().toUpperCase())) || keys[0];
-      localDatabaseMap.set(String(item[uidKey]).trim(), item);
-    });
-    
     savedPassphrase = passphrase;
-    document.getElementById("sync-time").innerText = new Date().toLocaleTimeString('th-TH');
 
-    document.getElementById("auth-section").style.display = "none";
-    document.getElementById("scanner-section").style.display = "block";
-    
-    startScanner();
-
-    if (!autoSyncInterval) {
-      autoSyncInterval = setInterval(syncDataBackground, 30000);
+    // 2. ถอดรหัส direct-config.json แล้วดึงข้อมูลสดจาก Google Sheet ทันทีเมื่อเข้าระบบ
+    const hasDirect = await loadDirectConfig(passphrase);
+    if (hasDirect) {
+      statusEl.innerText = "📡 กำลังดึงข้อมูลล่าสุดจาก Google Sheet...";
+      directSyncMode = true;
+      try {
+        await fetchDirectFromSheet();
+      } catch (e) {
+        console.warn("Initial direct sync failed, using data.json:", e);
+      }
+    } else {
+      directSyncMode = false;
     }
-    
+
+    document.getElementById("station-badge").innerText = "✈️ " + stationLabel;
+    document.getElementById("local-count").innerText = scannedSet.size.toLocaleString("th-TH");
+    updateDirectModeUI();
+
+    document.getElementById("auth-wrap").style.display = "none";
+    document.getElementById("scanner-section").style.display = "flex";
+
+    await startFullFrameScanner();
+    scheduleNextSync();
   } catch (err) {
-    statusEl.innerHTML = `<span style="color:red">❌ ${err.message}</span>`;
+    statusEl.innerHTML = `<span style="color:#f87171">❌ ${err.message}</span>`;
     document.getElementById("passphrase").value = "";
   }
+}
+
+async function fetchDirectFromSheet() {
+  if (!directSheetUrl) return false;
+  const sep = directSheetUrl.includes("?") ? "&" : "?";
+  const res = await fetch(directSheetUrl + sep + "t=" + Date.now(), { cache: "no-store", redirect: "follow" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const rawData = await res.json();
+  return updateDatabaseMap(rawData);
 }
 
 async function syncDataBackground() {
   if (!savedPassphrase) return;
   try {
+    if (directSyncMode && directSheetUrl) {
+      await fetchDirectFromSheet();
+      return;
+    }
     const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) return;
-    
     const payload = await res.json();
-    let rawData = await decryptPayload(payload, savedPassphrase);
-    
-    if (rawData && !Array.isArray(rawData)) rawData = rawData.data || rawData.rows || rawData.records;
-    if (!Array.isArray(rawData)) return;
-
-    let newDatabaseMap = new Map();
-    rawData.forEach(item => {
-      let keys = Object.keys(item);
-      let uidKey = keys.find(k => ['ID', 'UID'].includes(k.trim().toUpperCase())) || keys[0];
-      newDatabaseMap.set(String(item[uidKey]).trim(), item);
-    });
-    
-    localDatabaseMap = newDatabaseMap;
-    document.getElementById("sync-time").innerText = new Date().toLocaleTimeString('th-TH');
-
-    // 👉 Garbage Collection: ล้างตัวแปรขยะในหน่วยความจำเบราว์เซอร์อัตโนมัติ
-    if (window.gc) window.gc();
-
+    const rawData = await decryptPayload(payload, savedPassphrase);
+    updateDatabaseMap(rawData);
   } catch (err) {
     console.error("[Sync Error]:", err);
+    document.getElementById("sync-time").innerText = "ซิงค์ไม่สำเร็จ";
+  }
+}
+
+async function toggleDirectSync() {
+  if (!directSyncMode) {
+    if (!directSheetUrl) await loadDirectConfig(savedPassphrase);
+    if (!directSheetUrl) {
+      alert("⚠️ ยังไม่พบ direct-config.json บนเซิร์ฟเวอร์");
+      return;
+    }
+    directSyncMode = true;
+    updateDirectModeUI();
+    addLog("📡 เปิดโหมดดึงสดจาก Google Sheet (90 วิ + สุ่มเวลา)");
+    await manualForceSync();
+  } else {
+    directSyncMode = false;
+    updateDirectModeUI();
+    addLog("🟢 ปิดโหมดดึงสด — ใช้ data.json จาก GitHub Pages");
+    scheduleNextSync();
   }
 }
 
 async function manualForceSync() {
-  document.getElementById("sync-time").innerText = "กำลังรีเฟรช...";
+  document.getElementById("sync-time").innerText = "กำลังโหลด...";
   await syncDataBackground();
-  if (autoSyncInterval) {
-    clearInterval(autoSyncInterval);
-    autoSyncInterval = setInterval(syncDataBackground, 30000);
-  }
+  scheduleNextSync();
 }
 
-// 👉 ฟังก์ชันล้างประวัติขยะและหน่วยความจำของเครื่อง (Clear Cache & DOM Logs)
 function clearLocalCache() {
-  if (confirm("⚠️ คุณต้องการล้างประวัติและข้อมูลขยะในเครื่องนี้ใช่หรือไม่?\n(ประวัติการสแกนบนหน้าจอและประวัติการสแกนที่จำไว้ในเครื่องนี้จะถูกรีเซ็ตใหม่ทั้งหมด)")) {
-    // 1. ล้างกล่องแสดงผล Logs บนหน้าจอไม่ให้ DOM บวม
-    const recentLogs = document.getElementById("recent-logs");
-    recentLogs.innerHTML = "";
-    
-    // 2. ล้างข้อมูลขยะใน RAM Map และล้างประวัติสแกนในเครื่อง
+  if (confirm("⚠️ ต้องการล้างประวัติและข้อมูลขยะในเครื่องนี้ใช่หรือไม่?")) {
+    document.getElementById("recent-logs").innerHTML = "ล้างประวัติแล้ว";
+    logTotal = 0;
+    document.getElementById("log-count").innerText = "0";
     localDatabaseMap.clear();
     scannedSet.clear();
     localStorage.removeItem("scannedSet");
-
-    // 3. แจ้งเตือนและบังคับดึงข้อมูลใหม่ทันที
-    alert("🧹 เคลียร์ข้อมูลขยะและรีเซ็ตประวัติการสแกนเรียบร้อยแล้ว ระบบกำลังดึงข้อมูลสดใหม่อีกครั้ง");
+    document.getElementById("local-count").innerText = "0";
     manualForceSync();
   }
 }
 
-function startScanner() {
-  let qrboxSize = window.innerWidth < 400 ? 220 : 260;
-  scannerInstance = new Html5QrcodeScanner("reader", { 
-    fps: 10, qrbox: { width: qrboxSize, height: qrboxSize }, aspectRatio: 1.0, rememberLastUsedCamera: true
-  });
-  scannerInstance.render(onScanSuccess);
+/* ================= FULL-FRAME CAMERA ================= */
+function showCamMsg(msg) {
+  const el = document.getElementById("cam-msg");
+  if (!msg) { el.style.display = "none"; }
+  else { el.innerText = msg; el.style.display = "block"; }
 }
 
+function updateCameraUI(paused) {
+  const pill = document.getElementById("cam-pill");
+  const btn = document.getElementById("btn-toggle-cam");
+  const overlay = document.getElementById("cam-overlay");
+  if (paused) {
+    pill.innerText = "● พักกล้อง";
+    pill.style.color = "#fcd34d";
+    btn.innerText = "▶️ เปิด";
+    overlay.style.display = "none";
+    showCamMsg("⏸️ พักกล้องอยู่ — กดปุ่ม \"▶️ เปิด\" เพื่อสแกนต่อ");
+  } else {
+    pill.innerText = "● AUTO DETECT";
+    pill.style.color = "#4ade80";
+    btn.innerText = "⏸️ พัก";
+    overlay.style.display = "block";
+  }
+}
+
+async function toggleCamera() {
+  if (!html5QrCode) return;
+  const btn = document.getElementById("btn-toggle-cam");
+  btn.disabled = true;
+  try {
+    if (!isCameraPaused) {
+      if (html5QrCode.isScanning) await html5QrCode.stop();
+      isCameraPaused = true;
+      updateCameraUI(true);
+    } else {
+      isCameraPaused = false;
+      updateCameraUI(false);
+      await startFullFrameScanner();
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function startFullFrameScanner() {
+  showCamMsg("⏳ กำลังเปิดกล้อง...");
+  if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+  isCameraPaused = false;
+  updateCameraUI(false);
+  const scanConfig = { fps: 12 };
+
+  try {
+    availableCameras = await Html5Qrcode.getCameras();
+    if (availableCameras && availableCameras.length > 0) {
+      const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label));
+      if (currentCameraIndex >= availableCameras.length) currentCameraIndex = backIdx >= 0 ? backIdx : 0;
+      else if (backIdx >= 0 && currentCameraIndex === 0) currentCameraIndex = backIdx;
+      await html5QrCode.start(availableCameras[currentCameraIndex].id, scanConfig, onScanSuccess);
+      showCamMsg("");
+      return;
+    }
+  } catch (e) { console.warn("getCameras fallback:", e); }
+
+  try {
+    await html5QrCode.start({ facingMode: "environment" }, scanConfig, onScanSuccess);
+    showCamMsg("");
+  } catch (err) {
+    showCamMsg("❌ เปิดกล้องไม่สำเร็จ กรุณาอนุญาตสิทธิ์กล้อง");
+  }
+}
+
+async function switchCamera() {
+  if (!html5QrCode) return;
+  if (!availableCameras || availableCameras.length < 2) {
+    availableCameras = await Html5Qrcode.getCameras();
+  }
+  if (!availableCameras || availableCameras.length < 2) {
+    alert("พบกล้องเพียง 1 ตัวบนเครื่องนี้");
+    return;
+  }
+  showCamMsg("🔄 กำลังสลับกล้อง...");
+  if (html5QrCode.isScanning) await html5QrCode.stop();
+  currentCameraIndex = (currentCameraIndex + 1) % availableCameras.length;
+  isCameraPaused = false;
+  updateCameraUI(false);
+  await html5QrCode.start(availableCameras[currentCameraIndex].id, { fps: 12 }, onScanSuccess);
+  showCamMsg("");
+}
+
+/* ================= SCAN & MASKING ================= */
 function maskIdCard(id) {
   if (!id) return "-";
-  let s = String(id).trim();
+  const s = String(id).trim();
   if (s.length >= 10) return s.substring(0, 4) + "xxxxxx" + s.substring(10);
   return s;
 }
 
 function maskPhone(phone) {
   if (!phone) return "-";
-  let s = String(phone).trim();
+  const s = String(phone).trim();
   if (s.length >= 2) return "xxxxxxxx" + s.slice(-2);
   return s;
+}
+
+function resetResultUI() {
+  const sec = document.getElementById("result-section");
+  sec.className = "result-section";
+  document.getElementById("status-title").innerText = "พร้อมสแกนคิวอาร์โค้ด";
+  document.getElementById("info-box").innerHTML = `
+    <div class="info-row"><span class="info-label">👤 ชื่อ-นามสกุล</span><span class="info-val">-</span></div>
+    <div class="info-row"><span class="info-label">🆔 เลขบัตรประชาชน</span><span class="info-val">-</span></div>
+    <div class="info-row"><span class="info-label">📞 เบอร์โทรศัพท์</span><span class="info-val">-</span></div>
+    <div class="info-row"><span class="info-label">🚗 ทะเบียนรถ</span><span class="info-val">-</span></div>
+    <div class="info-row"><span class="info-label">👥 จำนวนคน</span><span class="info-val">-</span></div>
+  `;
 }
 
 function onScanSuccess(decodedText) {
   if (isProcessing) return;
   isProcessing = true;
-  
+  if (resetResultTimer) clearTimeout(resetResultTimer);
+
   const uid = String(decodedText).trim();
-  const resBox = document.getElementById("result-box");
-  const recentLogs = document.getElementById("recent-logs");
-  
+  const sec = document.getElementById("result-section");
+  const titleEl = document.getElementById("status-title");
+  const boxEl = document.getElementById("info-box");
+
   if (localDatabaseMap.has(uid)) {
     const record = localDatabaseMap.get(uid);
     const name = record["ชื่อ"] || "-";
@@ -264,91 +855,89 @@ function onScanSuccess(decodedText) {
     const rawPhone = record["เบอร์โทรศัพท์"] || "";
     const carPlate = record["ทะเบียนรถ"] || "-";
     const countPeople = record["จำนวนคน"] || "1";
-    
+
     const isLocalScanned = scannedSet.has(uid);
     const isServerScanned = record["_isScanned"] === true || String(record["_isScanned"] || "").trim().toLowerCase() === "true";
 
     if (isLocalScanned || isServerScanned) {
-      resBox.className = "warning";
-      resBox.innerHTML = `
-        <div class="status-indicator"><span class="dot dot-yellow"></span> สแกนซ้ำ (เช็กอินแล้ว)</div>
-        <hr style="margin: 8px 0; border:0; border-top:1px solid #fde047;">
-        👤 <b>ชื่อ-นามสกุล:</b> ${name} ${surname}<br>
-        <div style="margin-top: 10px; padding: 10px; background: #fef9c3; border: 1px dashed #ca8a04; border-radius: 6px; text-align: center;">
-          <span style="font-size: 1.1rem; color: #b45309; font-weight: bold;">⚠️ คิวอาร์โค้ดนี้มีการลงทะเบียนไปแล้ว</span><br>
-          <span style="font-size: 1.2rem; color: #dc2626; font-weight: bold; display: block; margin-top: 5px;">🛑 กรุณาติดต่อเจ้าหน้าที่!</span>
+      sec.className = "result-section state-warning";
+      titleEl.innerText = "⚠️ สแกนซ้ำ (เช็กอินแล้ว)";
+      boxEl.innerHTML = `
+        <div class="info-row"><span class="info-label">👤 ชื่อ-นามสกุล</span><span class="info-val hl">${name} ${surname}</span></div>
+        <div class="info-row"><span class="info-label">🚗 ทะเบียนรถ</span><span class="info-val">${carPlate}</span></div>
+        <div style="margin-top:4px; padding:8px; background:rgba(234,179,8,0.2); border:1px dashed #facc15; border-radius:8px; text-align:center; font-weight:700; color:#fef08a; font-size:0.9rem;">
+          คิวอาร์โค้ดนี้เช็กอินไปแล้ว — กรุณาติดต่อเจ้าหน้าที่
         </div>
       `;
-      resBox.style.display = "block";
-      addLog(`⚠️ ${uid} - สแกนซ้ำ (${name})`, recentLogs);
-      sendLogAsync(uid, "DUPLICATE"); 
-      
+      addLog(`⚠️ ${uid} - สแกนซ้ำ (${name})`);
+      sendLogAsync(uid, "DUPLICATE");
     } else {
       scannedSet.add(uid);
       localStorage.setItem("scannedSet", JSON.stringify(Array.from(scannedSet)));
-      
-      resBox.className = "success";
-      resBox.innerHTML = `
-        <div class="status-indicator"><span class="dot dot-green"></span> พบข้อมูลในระบบ (สำเร็จ)</div>
-        <hr style="margin: 8px 0; border:0; border-top:1px solid #bbf7d0;">
-        👤 <b>ชื่อ-นามสกุล:</b> ${name} ${surname}<br>
-        🆔 <b>เลขบัตรประชาชน:</b> ${maskIdCard(rawId)}<br>
-        📞 <b>เบอร์โทรศัพท์:</b> ${maskPhone(rawPhone)}<br>
-        🚗 <b>ทะเบียนรถ:</b> ${carPlate}<br>
-        👥 <b>จำนวนคน:</b> ${countPeople} ท่าน
+      document.getElementById("local-count").innerText = scannedSet.size.toLocaleString("th-TH");
+
+      sec.className = "result-section state-success";
+      titleEl.innerText = "✅ พบข้อมูลในระบบ (สำเร็จ)";
+      boxEl.innerHTML = `
+        <div class="info-row"><span class="info-label">👤 ชื่อ-นามสกุล</span><span class="info-val hl">${name} ${surname}</span></div>
+        <div class="info-row"><span class="info-label">🆔 เลขบัตรประชาชน</span><span class="info-val">${maskIdCard(rawId)}</span></div>
+        <div class="info-row"><span class="info-label">📞 เบอร์โทรศัพท์</span><span class="info-val">${maskPhone(rawPhone)}</span></div>
+        <div class="info-row"><span class="info-label">🚗 ทะเบียนรถ</span><span class="info-val">${carPlate}</span></div>
+        <div class="info-row"><span class="info-label">👥 จำนวนคน</span><span class="info-val" style="color:#4ade80;">${countPeople} ท่าน</span></div>
       `;
-      resBox.style.display = "block";
-      addLog(`✅ ${uid} - ${name} ${surname}`, recentLogs);
+      addLog(`✅ ${uid} - ${name} ${surname}`);
       sendLogAsync(uid, "SUCCESS");
     }
   } else {
-    resBox.className = "error";
-    resBox.innerHTML = `
-      <div class="status-indicator"><span class="dot dot-red"></span> ไม่พบข้อมูลในระบบ</div>
-      <hr style="margin: 8px 0; border:0; border-top:1px solid #fecaca;">
-      รหัสที่สแกน: <b>${uid}</b><br>
-      <span style="font-size: 1rem; color: #b91c1c;">กรุณาตรวจสอบรายชื่อใหม่อีกครั้ง</span>
+    sec.className = "result-section state-error";
+    titleEl.innerText = "❌ ไม่พบข้อมูลในระบบ";
+    boxEl.innerHTML = `
+      <div class="info-row"><span class="info-label">🔎 รหัสที่สแกน</span><span class="info-val" style="font-family:monospace;">${uid}</span></div>
+      <div style="margin-top:6px; padding:10px; background:rgba(239,68,68,0.2); border:1px dashed #f87171; border-radius:8px; text-align:center; font-weight:700; color:#fecaca; font-size:0.95rem;">
+        กรุณาตรวจสอบรายชื่อหรือติดต่อเต็นท์ลงทะเบียน
+      </div>
     `;
-    resBox.style.display = "block";
-    addLog(`❌ ${uid} - ไม่พบข้อมูล`, recentLogs);
+    addLog(`❌ ${uid} - ไม่พบข้อมูล`);
     sendLogAsync(uid, "NOT_FOUND");
   }
-  
-  setTimeout(() => {
+
+  resetResultTimer = setTimeout(() => {
     isProcessing = false;
-    resBox.style.display = "none";
-  }, 5000); 
+    resetResultUI();
+  }, 5000);
 }
 
-function addLog(text, container) {
-  const timeStr = new Date().toLocaleTimeString('th-TH');
+function openLogsModal() { document.getElementById("logs-modal").style.display = "flex"; }
+function closeLogsModal() { document.getElementById("logs-modal").style.display = "none"; }
+
+function addLog(text) {
+  const container = document.getElementById("recent-logs");
+  if (container.innerText === "ยังไม่มีรายการสแกน" || container.innerText === "ล้างประวัติแล้ว") {
+    container.innerHTML = "";
+  }
+  const timeStr = new Date().toLocaleTimeString("th-TH");
   const div = document.createElement("div");
-  div.className = "log-entry";
   div.innerText = `[${timeStr}] ${text}`;
   container.prepend(div);
-
-  // 👉 ป้องกันหน่วยความจำบวม: หากประวัติแสดงผลเกิน 50 รายการ ให้ตัดรายการเก่าสุดทิ้งทันที
-  const maxLogs = 50;
-  while (container.children.length > maxLogs) {
-    container.removeChild(container.lastChild);
-  }
+  logTotal++;
+  document.getElementById("log-count").innerText = logTotal;
+  while (container.children.length > 50) container.removeChild(container.lastChild);
 }
 
 function sendLogAsync(uid, status) {
-  // แก้ไขระบบตรวจสอบ URL เพื่อรองรับลิงก์ของ Google Apps Script
-  if (!GAS_WEBAPP_URL || !GAS_WEBAPP_URL.includes("script.google.com")) {
-    console.warn("GAS URL ไม่ถูกต้อง ข้อมูลจะไม่ถูกส่งไปยังเซิร์ฟเวอร์");
-    return;
-  }
-  
+  if (!GAS_WEBAPP_URL || !GAS_WEBAPP_URL.includes("script.google.com")) return;
   fetch(GAS_WEBAPP_URL, {
     method: "POST",
     mode: "no-cors",
     redirect: "follow",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ uid: uid, stationId: currentStation, status: status }) 
+    body: JSON.stringify({ uid: uid, stationId: currentStation, status: status })
   }).catch(err => console.error("Error sending log:", err));
 }
+
+document.getElementById("passphrase").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") initSystem();
+});
 </script>
 </body>
 </html>
