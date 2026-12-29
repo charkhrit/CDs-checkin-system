@@ -501,7 +501,8 @@
       </div>
 
       <div class="topbar-controls">
-        <span class="sync-badge">🟢 รายชื่อ: <b id="db-count">0</b> | 🕒 <span id="sync-time">-</span></span>
+        <span class="sync-badge"><span id="sync-source-dot">🟢</span> รายชื่อ: <b id="db-count">0</b> | 🕒 <span id="sync-time">-</span></span>
+        <button class="btn-tool" id="direct-sync-btn" onclick="toggleDirectSync()" title="สลับโหมดดึงข้อมูลตรงจาก Google Sheet">📡 ดึงสด Sheet: ปิด</button>
         <button class="btn-tool" id="sound-toggle-btn" onclick="toggleSound()">🔊 เสียง: เปิด</button>
         <button class="btn-tool" onclick="manualForceSync()">⚡ รีเฟรชข้อมูล</button>
         <button class="btn-tool danger" onclick="clearLocalCache()">🗑️ ล้างขยะ</button>
@@ -828,6 +829,10 @@ async function initSystem() {
     });
 
     savedPassphrase = passphrase;
+
+    // ถอดรหัส direct-config.json เก็บไว้เฉพาะใน RAM (ไม่บันทึกลง localStorage)
+    await loadDirectConfig(passphrase);
+
     document.getElementById("station-badge").innerText = stationLabel;
     document.getElementById("db-count").innerText = localDatabaseMap.size.toLocaleString("th-TH");
     document.getElementById("local-count").innerText = scannedSet.size.toLocaleString("th-TH");
@@ -838,47 +843,120 @@ async function initSystem() {
 
     await startFullFrameScanner();
 
-    if (!autoSyncInterval) {
-      autoSyncInterval = setInterval(syncDataBackground, 30000);
-    }
+    resetAutoSyncTimer();
   } catch (err) {
     statusEl.innerHTML = `<span style="color:#f87171">❌ ${err.message}</span>`;
     document.getElementById("passphrase").value = "";
   }
 }
 
+/* ================= DIRECT SHEET SYNC (ZERO-LEAK VAULT) ================= */
+let directSheetUrl = ""; // เก็บเฉพาะใน RAM ของเบราว์เซอร์เท่านั้น
+let directSyncMode = false;
+
+async function loadDirectConfig(passphrase) {
+  try {
+    const res = await fetch("../direct-config.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const payload = await res.json();
+    if (!payload || !payload.salt) return;
+    const cfg = await decryptPayload(payload, passphrase);
+    if (cfg && cfg.directUrl) {
+      directSheetUrl = cfg.directUrl;
+    }
+  } catch (e) {
+    console.warn("[Direct Config] ยังไม่พร้อมใช้งาน:", e);
+  }
+}
+
+function resetAutoSyncTimer() {
+  if (autoSyncInterval) clearInterval(autoSyncInterval);
+  // โหมดดึงสดจาก Sheet ตั้งรอบ 60 วินาทีเพื่อป้องกัน limit ของ GAS, โหมด GitHub Pages 30 วินาที
+  const intervalMs = directSyncMode ? 60000 : 30000;
+  autoSyncInterval = setInterval(syncDataBackground, intervalMs);
+}
+
+async function toggleDirectSync() {
+  if (!directSyncMode) {
+    if (!directSheetUrl) {
+      await loadDirectConfig(savedPassphrase);
+    }
+    if (!directSheetUrl) {
+      alert("⚠️ ยังไม่พบไฟล์ direct-config.json บนเซิร์ฟเวอร์ (กรุณารอ GitHub Actions ซิงค์รอบถัดไป 1 ครั้ง)");
+      return;
+    }
+    directSyncMode = true;
+    const btn = document.getElementById("direct-sync-btn");
+    btn.innerText = "📡 ดึงสด Sheet: เปิด";
+    btn.style.borderColor = "#f59e0b";
+    btn.style.color = "#fcd34d";
+    btn.style.background = "rgba(245, 158, 11, 0.18)";
+    document.getElementById("sync-source-dot").innerText = "⚡";
+    addLog("📡 เปิดโหมดดึงข้อมูลสดจาก Google Sheet (ซิงค์ทุก 60 วิ)");
+    await manualForceSync();
+  } else {
+    directSyncMode = false;
+    const btn = document.getElementById("direct-sync-btn");
+    btn.innerText = "📡 ดึงสด Sheet: ปิด";
+    btn.style.borderColor = "";
+    btn.style.color = "";
+    btn.style.background = "";
+    document.getElementById("sync-source-dot").innerText = "🟢";
+    addLog("🟢 ปิดโหมดดึงสด — กลับไปใช้ data.json จาก GitHub Pages");
+    resetAutoSyncTimer();
+  }
+}
+
+function updateDatabaseMap(rawData) {
+  if (rawData && !Array.isArray(rawData)) {
+    if (rawData.error) throw new Error(rawData.error);
+    rawData = rawData.data || rawData.rows || rawData.records;
+  }
+  if (!Array.isArray(rawData)) return false;
+
+  const newMap = new Map();
+  rawData.forEach(item => {
+    const keys = Object.keys(item);
+    const uidKey = keys.find(k => ["ID", "UID"].includes(k.trim().toUpperCase())) || keys[0];
+    newMap.set(String(item[uidKey]).trim(), item);
+  });
+
+  localDatabaseMap = newMap;
+  document.getElementById("db-count").innerText = localDatabaseMap.size.toLocaleString("th-TH");
+  document.getElementById("sync-time").innerText = new Date().toLocaleTimeString("th-TH");
+  return true;
+}
+
 async function syncDataBackground() {
   if (!savedPassphrase) return;
   try {
+    if (directSyncMode && directSheetUrl) {
+      const sep = directSheetUrl.includes("?") ? "&" : "?";
+      const res = await fetch(directSheetUrl + sep + "t=" + Date.now(), {
+        cache: "no-store",
+        redirect: "follow"
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const rawData = await res.json();
+      updateDatabaseMap(rawData);
+      return;
+    }
+
     const res = await fetch("../data.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) return;
     const payload = await res.json();
-    let rawData = await decryptPayload(payload, savedPassphrase);
-    if (rawData && !Array.isArray(rawData)) rawData = rawData.data || rawData.rows || rawData.records;
-    if (!Array.isArray(rawData)) return;
-
-    const newMap = new Map();
-    rawData.forEach(item => {
-      const keys = Object.keys(item);
-      const uidKey = keys.find(k => ["ID", "UID"].includes(k.trim().toUpperCase())) || keys[0];
-      newMap.set(String(item[uidKey]).trim(), item);
-    });
-
-    localDatabaseMap = newMap;
-    document.getElementById("db-count").innerText = localDatabaseMap.size.toLocaleString("th-TH");
-    document.getElementById("sync-time").innerText = new Date().toLocaleTimeString("th-TH");
+    const rawData = await decryptPayload(payload, savedPassphrase);
+    updateDatabaseMap(rawData);
   } catch (err) {
     console.error("[Sync Error]:", err);
+    document.getElementById("sync-time").innerText = "ซิงค์ไม่สำเร็จ";
   }
 }
 
 async function manualForceSync() {
-  document.getElementById("sync-time").innerText = "กำลังรีเฟรช...";
+  document.getElementById("sync-time").innerText = directSyncMode ? "กำลังดึงสดจาก Sheet..." : "กำลังรีเฟรช...";
   await syncDataBackground();
-  if (autoSyncInterval) {
-    clearInterval(autoSyncInterval);
-    autoSyncInterval = setInterval(syncDataBackground, 30000);
-  }
+  resetAutoSyncTimer();
 }
 
 function clearLocalCache() {

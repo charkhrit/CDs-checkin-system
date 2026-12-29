@@ -219,6 +219,15 @@ async function main() {
 
   writeAtomic(OUTPUT_FILE, JSON.stringify(payload));
   console.log("Encryption and data save successful.");
+
+  // สร้างไฟล์ direct-config.json ที่เข้ารหัส AES-256-GCM ด้วยรหัสผ่านเดียวกัน
+  // เพื่อให้หน้าสแกน /qr สามารถเปิดโหมดดึงสดจาก Sheet ได้โดยไม่ต้องกรอก Token ซ้ำ (Zero Leak)
+  const configFile = process.env.CONFIG_OUTPUT_FILE || "direct-config.json";
+  const configPlain = JSON.stringify({ directUrl: url });
+  const configPayload = encrypt(configPlain, password);
+  if (!verify(configPayload, password, configPlain)) fail("ตรวจสอบถอดรหัส direct-config ไม่ผ่าน - ไม่เขียนไฟล์");
+  writeAtomic(configFile, JSON.stringify(configPayload));
+  console.log("Encrypted direct-config.json saved.");
 }
 
 main().catch((err) => fail(err && err.message ? err.message : String(err)));
