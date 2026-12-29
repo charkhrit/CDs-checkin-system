@@ -438,26 +438,30 @@
 
     <!-- 2. Camera Area (42% height) -->
     <div class="cam-section">
-      <div id="reader"></div>
-      <div id="cam-overlay" class="cam-overlay">
-        <div class="corner tl"></div>
-        <div class="corner tr"></div>
-        <div class="corner bl"></div>
-        <div class="corner br"></div>
-        <div class="scan-line"></div>
-      </div>
-
-      <div class="cam-hud-top">
+      <!-- Dedicated Camera Control Bar (never covered by video) -->
+      <div class="cam-hud-top" style="background:#0f172a; border-bottom:1px solid #1e293b; flex-shrink:0; z-index:30;">
         <span id="cam-pill" class="cam-pill">● AUTO DETECT</span>
-        <div style="display:flex; gap:5px;">
-          <button class="btn-mini" id="btn-toggle-cam" onclick="toggleCamera()">⏸️ พัก</button>
-          <button class="btn-mini" onclick="switchCamera()">🔄 สลับ</button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-mini" id="btn-toggle-cam" onclick="toggleCamera()">⏸️ พักกล้อง</button>
+          <button class="btn-mini" onclick="switchCamera()">🔄 สลับกล้อง</button>
         </div>
       </div>
 
-      <div id="cam-msg" class="cam-msg">⏳ กำลังเปิดกล้อง...</div>
+      <!-- Video Viewport -->
+      <div style="position:relative; flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column;">
+        <div id="reader"></div>
+        <div id="cam-overlay" class="cam-overlay">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div class="scan-line"></div>
+        </div>
+        <div id="cam-msg" class="cam-msg" style="z-index:20;">⏳ กำลังเปิดกล้อง...</div>
+      </div>
 
-      <div class="cam-hud-bottom">
+      <!-- Dedicated Camera Status Footer -->
+      <div class="cam-hud-bottom" style="margin-top:0; background:#0f172a; border-top:1px solid #1e293b; flex-shrink:0; z-index:30;">
         <span><span id="sync-dot">⚡</span> รายชื่อ: <b id="db-count">0</b></span>
         <span>🕒 <span id="sync-time">-</span></span>
       </div>
