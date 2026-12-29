@@ -512,8 +512,18 @@
     <div class="main-grid">
       <!-- LEFT: FULL-FRAME QR CAMERA -->
       <div class="cam-panel">
-        <!-- Dedicated Camera Control Bar (never covered by video) -->
-        <div class="cam-top-bar" style="background:#0f172a; border-bottom:1px solid #1e293b; flex-shrink:0; z-index:30;">
+        <div id="reader"></div>
+
+        <!-- Subtle full-frame corner overlay (no small restrictive box) -->
+        <div id="cam-overlay-frame" class="cam-overlay-frame">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div class="scan-sweep"></div>
+        </div>
+
+        <div class="cam-top-bar">
           <span id="cam-live-pill" class="live-pill">● FULL-FRAME AUTO DETECT</span>
           <div style="display:flex; gap:6px;">
             <button id="btn-toggle-cam" class="btn-switch-cam" onclick="toggleCamera()">⏸️ พักกล้อง</button>
@@ -521,24 +531,9 @@
           </div>
         </div>
 
-        <!-- Video Viewport -->
-        <div style="position:relative; flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column;">
-          <div id="reader"></div>
+        <div id="cam-status-msg" class="cam-status-msg">⏳ กำลังเปิดกล้อง...</div>
 
-          <!-- Subtle full-frame corner overlay (no small restrictive box) -->
-          <div id="cam-overlay-frame" class="cam-overlay-frame">
-            <div class="corner tl"></div>
-            <div class="corner tr"></div>
-            <div class="corner bl"></div>
-            <div class="corner br"></div>
-            <div class="scan-sweep"></div>
-          </div>
-
-          <div id="cam-status-msg" class="cam-status-msg" style="z-index:20;">⏳ กำลังเปิดกล้อง...</div>
-        </div>
-
-        <!-- Dedicated Camera Footer -->
-        <div class="cam-bottom-bar" style="margin-top:0; background:#0f172a; border-top:1px solid #1e293b; flex-shrink:0; z-index:30;">
+        <div class="cam-bottom-bar">
           <span>สแกน QR ได้ทั่วทั้งจอ</span>
           <span>เช็กอินเครื่องนี้: <b id="local-count">0</b> รายการ</span>
         </div>
